@@ -4,7 +4,10 @@
       "betreff": "Besprechung Az. 2026-001 - Sachstand",
       "start": "2026-07-06T09:00:00",
       "ende": "2026-07-06T09:45:00",
-      "teilnehmer": ["RA Dr. Klein", "Sachbearbeitung"],
+      "teilnehmer": [
+        "RA Dr. Klein",
+        "Sachbearbeitung"
+      ],
       "ort": "Kanzlei"
     },
     {
@@ -18,14 +21,19 @@
       "betreff": "Interne Fortbildung Datenschutz-Grundverordnung",
       "start": "2026-07-07T14:00:00",
       "ende": "2026-07-07T15:30:00",
-      "teilnehmer": ["Dr. Schmitt", "Frau Weber"],
+      "teilnehmer": [
+        "Dr. Schmitt",
+        "Frau Weber"
+      ],
       "ort": "Konferenzraum"
     },
     {
       "betreff": "Telefonkonferenz mit Muster AG",
       "start": "2026-07-08T10:00:00",
       "ende": "2026-07-08T11:00:00",
-      "teilnehmer": ["Muster AG"],
+      "teilnehmer": [
+        "Muster AG"
+      ],
       "ort": null
     },
     {
@@ -34,6 +42,39 @@
       "ende": "2026-07-08T11:15:00",
       "teilnehmer": [],
       "ort": null
+    },
+    {
+      "betreff": "Zahnarzttermin",
+      "start": "2026-07-06T07:30:00",
+      "ende": "2026-07-06T08:15:00",
+      "privat": true
+    },
+    {
+      "betreff": "Mittagessen mit Kollegium",
+      "start": "2026-07-07T12:30:00",
+      "ende": "2026-07-07T13:15:00",
+      "teilnehmer": [
+        "Frau Weber"
+      ]
+    },
+    {
+      "betreff": "Teambesprechung Wochenplanung",
+      "start": "2026-07-08T08:30:00",
+      "ende": "2026-07-08T09:00:00",
+      "teilnehmer": [
+        "Dr. Schmitt",
+        "Frau Weber"
+      ],
+      "ort": "Konferenzraum"
+    },
+    {
+      "betreff": "Besprechung Az. 2026-001 - Vergleichsentwurf",
+      "start": "2026-07-09T09:00:00",
+      "ende": "2026-07-09T10:00:00",
+      "teilnehmer": [
+        "RA Dr. Klein"
+      ],
+      "ort": "Kanzlei"
     }
   ]
 }

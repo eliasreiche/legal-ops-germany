@@ -203,6 +203,15 @@ def test_rechnen_fehler_unzulaessige_quelle(tmp_path):
     assert "Traceback" not in ergebnis.stderr
 
 
+def test_rechnen_quellen_aus_passiver_zeiterfassung(tmp_path):
+    """Die Quellen-Typen von passive-zeiterfassung sind gültige `quelle`-Werte
+    (reine Doku-Wirkung, keine Rechenwirkung)."""
+    quellen = ["kalender", "mail", "chat", "anruf", "dokument", "aktivitaet", "manuell"]
+    report = _report({"eintraege": [_minimal_eintrag(quelle=q) for q in quellen]}, tmp_path)
+    assert [e["quelle"] for e in report["eintraege"]] == quellen
+    assert {e["minuten"] for e in report["eintraege"]} == {30}
+
+
 def test_rechnen_fehler_beide_zeitangaben(tmp_path):
     eintrag = _minimal_eintrag(minuten=30, start="2026-07-01T09:00:00",
                                ende="2026-07-01T09:30:00")

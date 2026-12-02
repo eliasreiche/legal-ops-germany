@@ -1,0 +1,16 @@
+{
+  "aktivitaeten": [
+    {
+      "start": "2026-07-07T10:00:00",
+      "ende": "2026-07-07T10:40:00",
+      "titel": "Az. 2026-001 Korrektur Fristenberechnung",
+      "anwendung": "Textverarbeitung"
+    },
+    {
+      "start": "2026-07-07T10:41:00",
+      "ende": "2026-07-07T10:41:30",
+      "titel": "Kalender geöffnet",
+      "anwendung": "Kalender"
+    }
+  ]
+}

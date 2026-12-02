@@ -1,8 +1,10 @@
 """Tests für plugins/legal-ops/skills/passive-zeiterfassung/executor.py (CLI).
 
 Deckt ab: Dauer/Datum aus Zeitstempeln, Akten-Zuordnung (eindeutig /
-mehrdeutig / kein Treffer), Mail-Pauschale aus Config vs. ohne_zeitwert-Lücke
-ohne Config, Termin-Überlappungswarnung, ende<=start als Eingabefehler,
+mehrdeutig / kein Treffer — beide letzteren seit der Phasen-Pipeline in
+`offen[]` mit `zuordnung_status`), Mail-Pauschale aus Config (über den
+Alt-Alias `--config`) vs. ohne_zeitwert-Lücke ohne Config,
+Termin-Überlappungswarnung, ende<=start als Eingabefehler,
 CLI-Fehlerfälle (jeweils Exit 2 ohne Traceback), Summen nur über eindeutige
 Vorschläge.
 
@@ -91,17 +93,18 @@ def test_zuordnung_eindeutig_via_az(tmp_path):
     assert len(report["vorschlaege"]) == 1
     v = report["vorschlaege"][0]
     assert v["leistung"]["az"] == "2026-001"
-    assert v["zuordnung"]["stufe"] == "Z0"
+    assert v["belege"]["zuordnung"]["stufe"] == "Z0"
     assert v["status"] == "zu_bestaetigen"
-    assert report["mehrdeutig"] == [] and report["nicht_zuordenbar"] == []
+    assert report["offen"] == []
 
 
 def test_zuordnung_mehrdeutig_bei_zwei_treffern(tmp_path):
     report = _report(tmp_path, termine={"termine": [
         _termin(betreff="Sammeltermin Az. 2026-001 und Az. 2026-002")]})
     assert report["vorschlaege"] == []
-    assert len(report["mehrdeutig"]) == 1
-    az_kandidaten = {k["az"] for k in report["mehrdeutig"][0]["kandidaten"]}
+    mehrdeutig = [o for o in report["offen"] if o["zuordnung_status"] == "mehrdeutig"]
+    assert len(mehrdeutig) == 1 and len(report["offen"]) == 1
+    az_kandidaten = {k["az"] for k in mehrdeutig[0]["kandidaten"]}
     assert az_kandidaten == {"2026-001", "2026-002"}
 
 
@@ -109,8 +112,10 @@ def test_zuordnung_nicht_zuordenbar(tmp_path):
     report = _report(tmp_path, termine={"termine": [
         _termin(betreff="Interne Fortbildung", teilnehmer=["Dr. Schmitt"], ort="Raum 1")]})
     assert report["vorschlaege"] == []
-    assert len(report["nicht_zuordenbar"]) == 1
-    assert "kein" in report["nicht_zuordenbar"][0]["hinweis"].lower()
+    nicht_zuordenbar = [o for o in report["offen"]
+                        if o["zuordnung_status"] == "nicht_zuordenbar"]
+    assert len(nicht_zuordenbar) == 1 and len(report["offen"]) == 1
+    assert "kein" in nicht_zuordenbar[0]["hinweis"].lower()
 
 
 # --------------------------------------------------------------------------
@@ -154,8 +159,9 @@ def test_ueberlappende_termine_warnung(tmp_path):
     ]})
     assert len(report["warnungen"]) == 1
     w = report["warnungen"][0]
-    assert w["typ"] == "termin_ueberlappung"
-    assert {w["termin_a"]["betreff"], w["termin_b"]["betreff"]} == {"Az. 2026-001 A", "Az. 2026-002 B"}
+    # Typ seit der Phasen-Pipeline `ueberlappung` (auch Anrufe/Aktivitäten).
+    assert w["typ"] == "ueberlappung"
+    assert {w["einheit_a"]["betreff"], w["einheit_b"]["betreff"]} == {"Az. 2026-001 A", "Az. 2026-002 B"}
 
 
 def test_nicht_ueberlappende_termine_keine_warnung(tmp_path):

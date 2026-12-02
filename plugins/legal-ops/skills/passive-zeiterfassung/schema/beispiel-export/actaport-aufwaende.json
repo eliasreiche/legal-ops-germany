@@ -1,0 +1,182 @@
+{
+  "aufwaende": [
+    {
+      "einheit": "E1",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": false,
+      "request": {
+        "start": "2026-07-06T09:00:00+02:00",
+        "ende": "2026-07-06T09:45:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 45,
+        "abrechenbar": 45,
+        "taetigkeit": "Besprechung mit der Mandantin zum Sachstand des Verfahrens",
+        "taetigkeitsart": "Besprechung",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E4",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": false,
+      "request": {
+        "start": "2026-07-08T10:00:00+02:00",
+        "ende": "2026-07-08T11:00:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 60,
+        "abrechenbar": 60,
+        "taetigkeit": "Telefonkonferenz mit der Gegenseite",
+        "taetigkeitsart": "Telefonat",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E7a",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": true,
+      "request": {
+        "start": "2026-07-06T09:00:00+02:00",
+        "ende": "2026-07-06T09:06:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 6,
+        "abrechenbar": 6,
+        "taetigkeit": "E-Mail an die Gegenseite: Rückfrage zur Fristsetzung",
+        "taetigkeitsart": "Korrespondenz",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E7b",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": true,
+      "request": {
+        "start": "2026-07-06T09:00:00+02:00",
+        "ende": "2026-07-06T09:06:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 6,
+        "abrechenbar": 6,
+        "taetigkeit": "Prüfung der Antwort der Gegenseite zur Fristsetzung",
+        "taetigkeitsart": "Korrespondenz",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E8",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": true,
+      "request": {
+        "start": "2026-07-07T09:00:00+02:00",
+        "ende": "2026-07-07T09:06:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 6,
+        "abrechenbar": 6,
+        "taetigkeit": "Prüfung der Rückfrage zum Zahlungsziel",
+        "taetigkeitsart": "Korrespondenz",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E10",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": true,
+      "request": {
+        "start": "2026-07-08T09:00:00+02:00",
+        "ende": "2026-07-08T09:03:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 3,
+        "abrechenbar": 3,
+        "taetigkeit": "Chat mit der Geschäftsführung zum Vertragsentwurf",
+        "taetigkeitsart": "Korrespondenz",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    },
+    {
+      "einheit": "E14",
+      "akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "start_vorgabe": true,
+      "request": {
+        "start": "2026-07-07T09:00:00+02:00",
+        "ende": "2026-07-07T09:40:00+02:00",
+        "benutzer": {
+          "id": "3f2b8c1e-0000-4000-8000-000000000001"
+        },
+        "erfasst": 40,
+        "abrechenbar": 40,
+        "taetigkeit": "Prüfung und Überarbeitung der Fristenberechnung",
+        "taetigkeitsart": "Aktenbearbeitung",
+        "stundensatz": 280,
+        "mandant": {
+          "id": 101
+        }
+      }
+    }
+  ],
+  "luecken": [
+    {
+      "einheit": "E3",
+      "az": "INTERN-2026",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    },
+    {
+      "einheit": "E5",
+      "az": "2026-002",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    },
+    {
+      "einheit": "E6",
+      "az": "INTERN-2026",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    }
+  ]
+}

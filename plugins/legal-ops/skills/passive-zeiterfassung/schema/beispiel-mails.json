@@ -4,21 +4,97 @@
       "zeitstempel": "2026-07-06T13:15:00",
       "betreff": "Az. 2026-001 - Kurze Rückfrage zur Fristsetzung",
       "absender": "Kanzlei",
-      "empfaenger": ["kontakt@muster-ag.example"],
-      "richtung": "ausgehend"
+      "empfaenger": [
+        "kontakt@muster-ag.example"
+      ],
+      "richtung": "ausgehend",
+      "ordner": "gesendet"
     },
     {
       "zeitstempel": "2026-07-07T08:40:00",
       "betreff": "Zahlungsziel - Rueckfrage",
       "absender": "Muster AG Rechtsabteilung",
-      "empfaenger": ["kanzlei@example.org"],
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
       "richtung": "eingehend"
     },
     {
       "zeitstempel": "2026-07-07T16:20:00",
       "betreff": "Newsletter - Fortbildungsangebote im Sommer",
       "absender": "Fortbildungswerk",
-      "empfaenger": ["kanzlei@example.org"],
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
+      "richtung": "eingehend",
+      "newsletter": true
+    },
+    {
+      "zeitstempel": "2026-07-06T13:15:00",
+      "betreff": "Az. 2026-001 - Kurze Rückfrage zur Fristsetzung",
+      "absender": "Kanzlei",
+      "empfaenger": [
+        "kontakt@muster-ag.example"
+      ],
+      "richtung": "ausgehend",
+      "ordner": "abgelegt"
+    },
+    {
+      "zeitstempel": "2026-07-06T15:05:00",
+      "betreff": "AW: Az. 2026-001 - Kurze Rückfrage zur Fristsetzung",
+      "absender": "Muster AG Rechtsabteilung",
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
+      "richtung": "eingehend",
+      "ordner": "posteingang",
+      "anhaenge": 1
+    },
+    {
+      "zeitstempel": "2026-07-07T09:02:00",
+      "betreff": "Automatische Antwort: Az. 2026-002 - Terminabstimmung",
+      "absender": "Zweite Beispiel KG",
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
+      "richtung": "eingehend"
+    },
+    {
+      "zeitstempel": "2026-07-07T09:30:00",
+      "betreff": "Neue Nachricht im Mandantenportal",
+      "absender": "noreply@portal.example",
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
+      "richtung": "eingehend",
+      "automatisch": false
+    },
+    {
+      "zeitstempel": "2026-07-07T10:05:00",
+      "betreff": "",
+      "absender": "Kanzlei",
+      "empfaenger": [
+        "kontakt@muster-ag.example"
+      ],
+      "richtung": "ausgehend",
+      "anhaenge": 0
+    },
+    {
+      "zeitstempel": "2026-07-08T11:40:00",
+      "betreff": "Az. 2026-017 - Anfrage zum Mietvertrag",
+      "absender": "Neue Mandantin",
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
+      "richtung": "eingehend"
+    },
+    {
+      "zeitstempel": "2026-07-08T12:10:00",
+      "betreff": "Fachinformationen Juli",
+      "absender": "info@newsletter.example",
+      "empfaenger": [
+        "kanzlei@example.org"
+      ],
       "richtung": "eingehend"
     }
   ]

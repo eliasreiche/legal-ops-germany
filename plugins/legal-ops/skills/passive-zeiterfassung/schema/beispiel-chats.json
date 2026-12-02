@@ -1,0 +1,20 @@
+{
+  "chats": [
+    {
+      "zeitstempel": "2026-07-08T09:10:00",
+      "teilnehmer": [
+        "Geschäftsführung Beispiel GmbH"
+      ],
+      "betreff": "Rückfrage Vertragsentwurf",
+      "anzahl_nachrichten": 4
+    },
+    {
+      "zeitstempel": "2026-07-08T16:00:00",
+      "teilnehmer": [
+        "Sekretariat"
+      ],
+      "kanal": "Allgemein",
+      "anzahl_nachrichten": 0
+    }
+  ]
+}

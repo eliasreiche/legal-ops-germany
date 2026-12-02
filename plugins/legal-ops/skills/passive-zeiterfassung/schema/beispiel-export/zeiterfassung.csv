@@ -1,0 +1,11 @@
+﻿datum;az;minuten;abrechenbar_minuten;taetigkeitsart;text;einheit
+2026-07-06;2026-001;45;45;Besprechung;Besprechung mit der Mandantin zum Sachstand des Verfahrens;E1
+2026-07-07;INTERN-2026;90;0;;Interne Fortbildung zur Datenschutz-Grundverordnung;E3
+2026-07-08;2026-001;60;60;Telefonat;Telefonkonferenz mit der Gegenseite;E4
+2026-07-08;2026-002;45;0;Telefonat;Rückruf zur Terminabstimmung;E5
+2026-07-08;INTERN-2026;30;0;;Teambesprechung zur Wochenplanung;E6
+2026-07-06;2026-001;6;6;Korrespondenz;E-Mail an die Gegenseite: Rückfrage zur Fristsetzung;E7a
+2026-07-06;2026-001;6;6;Korrespondenz;Prüfung der Antwort der Gegenseite zur Fristsetzung;E7b
+2026-07-07;2026-001;6;6;Korrespondenz;Prüfung der Rückfrage zum Zahlungsziel;E8
+2026-07-08;2026-001;3;3;Korrespondenz;Chat mit der Geschäftsführung zum Vertragsentwurf;E10
+2026-07-07;2026-001;40;40;Aktenbearbeitung;Prüfung und Überarbeitung der Fristenberechnung;E14

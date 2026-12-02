@@ -6,7 +6,8 @@ von Skill #14 `posteingang-ocr-verteilung` (Welle 4). Reine
 Standardbibliothek (nutzt intern `core/calc/matching`), kein
 Netzwerkzugriff, keine Persistierung.
 
-  - `az` — Aktenzeichen-Normalisierung und -Suche (Stufe Z0).
+  - `az` — Aktenzeichen-Normalisierung und -Suche (Stufe Z0) sowie
+    `unbekannte_az_angaben()` (Az-Marker im Text ohne passendes Mandat).
   - `parteisuche` — Parteiname-in-Text-Suche (Stufen Z1-Z4) sowie die
     Nachname-Bausteine der Stufe Z2N (`nachname()`,
     `nachname_in_personen_position()`).
@@ -19,7 +20,7 @@ Z2N/Z3/Z4 sind `moeglicher_treffer`.
 """
 from __future__ import annotations
 
-from .az import az_gefunden_in_text, normalisiere_az
+from .az import az_gefunden_in_text, normalisiere_az, unbekannte_az_angaben
 from .parteisuche import (
     SCHWELLE_MOEGLICH_DEFAULT,
     STUFE_MOEGLICH,
@@ -42,6 +43,7 @@ from .zuordnung import (
 __all__ = [
     "normalisiere_az",
     "az_gefunden_in_text",
+    "unbekannte_az_angaben",
     "STUFE_TREFFER",
     "STUFE_MOEGLICH",
     "STUFE_NACHNAME",

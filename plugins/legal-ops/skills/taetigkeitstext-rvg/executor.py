@@ -68,7 +68,7 @@ ERZEUGT_VON = "plugins/legal-ops/skills/taetigkeitstext-rvg/executor.py"
 
 EINTRAG_FELDER = {"datum", "az", "minuten", "start", "ende", "stichworte", "quelle"}
 EINTRAG_PFLICHTFELDER = {"datum", "stichworte", "quelle"}
-QUELLEN_WERTE = {"kalender", "mail", "manuell"}
+QUELLEN_WERTE = {"kalender", "mail", "chat", "anruf", "dokument", "aktivitaet", "manuell"}
 
 
 class EingabeFehler(ValueError):

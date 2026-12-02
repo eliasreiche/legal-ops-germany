@@ -1,42 +1,44 @@
 #!/usr/bin/env python3
-"""passive-zeiterfassung — deterministischer Zeiterfassungs-Executor (P2/P3).
+"""passive-zeiterfassung — deterministische Phasen-Pipeline (P2/P3).
 
-Rekonstruiert aus Kalender- und Mail-**Metadaten** (M365 via `kontext-sync`
-oder manueller Export) Zeiterfassungs-Vorschläge je Akte. Jeder eindeutig
-zugeordnete Vorschlag ist bereits ein fertiger `taetigkeitstext-rvg`-
-Leistungseintrag (`leistungen.json`-Format) — die Kanzlei bestätigt oder
-verwirft ihn, Claude schreibt die bestätigten Einträge und übergibt an
-`taetigkeitstext-rvg`.
+Macht aus den digitalen Arbeitsspuren eines Berufsträgers (Kalender, Mails,
+Chats, Anrufe, Dokumente, Aktivitäten — nur **Metadaten**) bestätigungsfähige
+Zeiteinträge je Akte und gibt bestätigte Einträge als CSV und
+Actaport-Import-Datei aus. Die Kanzlei erfasst nicht mehr, sie bestätigt.
+
+## Phasen (jede schreibt ihre eigene, eingefrorene Stufe in den Report)
+
+    1 einrichtung  Config Kanzlei < Team < Person, Zeitfenster, Zeitzone
+    2 erfassung    Spuren je Quelle, stabile ID `<quelle_typ>-<index>`
+    3 bereinigung  behalten oder verwerfen (genau ein Grundcode)
+    4 einheiten    Threads/Spuren zu Arbeitseinheiten
+    5 zuordnung    Einheit -> Akte + Route (core/calc/zuordnung)
+    6 zeiten       Minuten je Einheit genau einmal (core/calc/zeit)
+    7 vorschläge   Report zum Bestätigen (Modus `vorschlagen`, Default)
+    8 export       bestätigte Einträge -> CSV + Actaport (Modus `export`)
 
 ## Deterministik-Grenze (P3)
 
-- **Termin-Dauer** kommt aus `start`/`ende` (Bibliothek `core/calc/zeit`) —
-  nie vom Modell.
-- **Mail-Zeitwert** ist ausschließlich die Kanzlei-Konvention
-  `config.mail_pauschale_minuten`. Ohne Config/`null` bekommt eine Mail
-  **keinen** Zeitwert (landet in `ohne_zeitwert[]`, Lücke) — es wird nie eine
-  Minutenzahl erfunden.
-- **Akten-Zuordnung** je Termin/Mail über `core/calc/zuordnung` (Stufen
-  Z0–Z4 sowie Z2N, Nachname + Korroboration — immer nur
-  `moeglicher_treffer`) gegen `kontext/mandate/*.md`. Genau ein `treffer` → Vorschlag mit
-  diesem `az`; mehrere/nur mögliche → `mehrdeutig[]`; keiner →
-  `nicht_zuordenbar[]` (Lücke, nie geraten).
-
-Kein Aktenzeichen, kein Datum, keine Minute wird geraten. Fehlendes wird als
-Lücke ausgewiesen. Die abrechnungsrelevante Entscheidung (welcher Vorschlag
-stimmt) bleibt immer bei der Kanzlei.
+Jede Minute kommt aus `start`/`ende` (Intervall-Vereinigung) oder aus einer
+Kanzlei-Pauschale je Quelle; fehlt die Pauschale, bleibt die Einheit ohne
+Zeitwert (Lücke). Kein Aktenzeichen, kein Datum, keine Minute wird geraten.
+Der Executor schreibt nie eine Zeiterfassung in eine Kanzleisoftware — der
+Export erzeugt nur Dateien, kein Netzwerkzugriff.
 
 ## CLI
 
-    python3 executor.py --termine termine.json --kontext <kontext-dir>
-                        [--mails mails.json] [--config config.json]
-                        [--output report.json]
-    python3 executor.py --mails mails.json --kontext <kontext-dir> ...
+    python3 executor.py [--modus vorschlagen] --kontext <dir>
+        [--termine f] [--mails f] [--chats f] [--anrufe f] [--dokumente f]
+        [--aktivitaeten f] [--config-kanzlei f] [--config-team f]
+        [--config-person f] [--config f (= --config-kanzlei)]
+        [--von JJJJ-MM-TT] [--bis JJJJ-MM-TT] [--bis-stufe <stufe>]
+        [--output report.json]
 
-Mindestens eines von `--termine`/`--mails` ist Pflicht, `--kontext` ist
-Pflicht. Feldkontrakt: [`schema/README.md`](schema/README.md).
+    python3 executor.py --modus export --bestaetigt bestaetigt.json
+        --ausgabe-verzeichnis <dir> [--config-* …] [--output report.json]
 
-Exit-Codes: 0 = Report erzeugt, 2 = Eingabefehler (kein Traceback).
+Feldkontrakt: schema/README.md. Exit-Codes: 0 = Report erzeugt,
+2 = Eingabefehler (kein Traceback).
 """
 from __future__ import annotations
 
@@ -44,416 +46,230 @@ import argparse
 import datetime as _dt
 import json
 import sys
-from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 # Plugin-Wurzel: skills/<skill>/executor.py -> <plugin>/core.
-_CORE = Path(__file__).resolve().parents[2] / "core"
-sys.path[:0] = [str(p) for p in (_CORE, _CORE / "calc", _CORE / "adapters")
+_SKILL = Path(__file__).resolve().parent
+_CORE = _SKILL.parents[1] / "core"
+sys.path[:0] = [str(p) for p in (_SKILL, _CORE, _CORE / "calc", _CORE / "adapters")
                 if str(p) not in sys.path]
 
 from cli import CliFehler, schreibe_report  # noqa: E402
 from context.schema import KontextEingabeFehler, lese_kontext_mandate  # noqa: E402
-from zeit.rechner import (  # noqa: E402
-    ZeitEingabeFehler,
-    ZeitEintrag,
-    dauer_minuten,
-    summe_je_az,
+from zeit.intervalle import tagesfenster_utc, zone  # noqa: E402
+from zeit.rechner import ZeitEingabeFehler  # noqa: E402
+from zeiterfassung_config import EingabeFehler, lade_config  # noqa: E402
+from zeiterfassung_export import (  # noqa: E402
+    baue_export,
+    lese_bestaetigt,
+    lese_vorschlag_report,
+    schreibe_export,
 )
-from zuordnung import (  # noqa: E402
-    STUFE_TREFFER,
-    Dokument,
-    Kandidat,
-    Mandat,
-    finde_kandidaten,
+from zeiterfassung_phasen import (  # noqa: E402
+    bereinigung,
+    einheiten,
+    summen,
+    vorschlaege,
+    zeiten,
+    zuordnung,
 )
+from zeiterfassung_quellen import QUELLEN, lese_quelle, spur_stufe  # noqa: E402
 
 ERZEUGT_VON = "passive-zeiterfassung/executor.py"
-
-TERMIN_FELDER = {"betreff", "start", "ende", "teilnehmer", "ort"}
-TERMIN_PFLICHTFELDER = {"betreff", "start", "ende"}
-MAIL_FELDER = {"zeitstempel", "betreff", "absender", "empfaenger", "richtung"}
-MAIL_PFLICHTFELDER = {"zeitstempel", "betreff", "richtung"}
-RICHTUNG_WERTE = {"eingehend", "ausgehend"}
+STUFEN = ("erfassung", "bereinigung", "einheiten", "zuordnung", "zeiten")
 
 DETERMINISTIK = ("Alle Minuten-, Datums- und Zuordnungswerte in diesem Report "
                  "sind Executor-Ergebnisse (P3), nicht modellgeneriert.")
 
-OHNE_ZEITWERT_HINWEIS = (
-    "Kein Zeitwert konfiguriert (config.mail_pauschale_minuten fehlt oder ist "
-    "null) — Minuten manuell nachtragen; es wird kein Wert erfunden.")
-NICHT_ZUORDENBAR_HINWEIS = (
-    "Kein Mandat zugeordnet — Akte manuell wählen; es wird kein Aktenzeichen "
-    "erfunden.")
-MEHRDEUTIG_HINWEIS = (
-    "Mehr als eine Akte kommt in Frage — die Kanzlei entscheidet, keine "
-    "automatische Zuordnung.")
+
+def _einfrieren(daten: Any) -> Any:
+    """Unabhängige JSON-Kopie: eine eingefrorene Stufe teilt keine Objekte
+    mit späteren Phasen und kann von ihnen nicht verändert werden."""
+    return json.loads(json.dumps(daten, ensure_ascii=False))
 
 
-class EingabeFehler(Exception):
-    """Strukturell ungültige Eingabe — CLI fängt sie sauber ab (Exit 2)."""
-
-
-# --------------------------------------------------------------------------
-# Kleine Validierungs-Bausteine
-# --------------------------------------------------------------------------
-
-def _pruefe_str(wert: Any, feld: str, pfad: str, *, pflicht: bool) -> str:
-    if wert is None or wert == "":
-        if pflicht:
-            raise EingabeFehler(f"{pfad}.{feld}: Pflichtfeld fehlt oder ist leer")
-        return ""
-    if not isinstance(wert, str):
-        raise EingabeFehler(f"{pfad}.{feld}: muss Text sein, ist: {wert!r}")
-    return wert
-
-
-def _pruefe_str_liste(wert: Any, feld: str, pfad: str) -> list[str]:
+def _datum(wert: str | None, flag: str) -> _dt.date | None:
     if wert is None:
-        return []
-    if not isinstance(wert, list) or not all(isinstance(s, str) for s in wert):
-        raise EingabeFehler(f"{pfad}.{feld}: muss eine Liste von Texten sein, ist: {wert!r}")
-    return [s for s in wert if s.strip()]
-
-
-def _iso_datum(zeitstempel: str, feld: str, pfad: str) -> str:
-    """Reduziert einen ISO-8601-Zeitstempel auf sein Datum (JJJJ-MM-TT)."""
+        return None
     try:
-        return _dt.datetime.fromisoformat(zeitstempel).date().isoformat()
+        return _dt.date.fromisoformat(wert)
     except ValueError as exc:
-        raise EingabeFehler(
-            f"{pfad}.{feld}: kein gültiger ISO-8601-Zeitstempel: {zeitstempel!r}") from exc
+        raise EingabeFehler(f"{flag}: muss ein Datum JJJJ-MM-TT sein, ist: {wert!r}") from exc
 
 
-def _lade_liste(daten: Any, wurzel_feld: str, quelle: str) -> list[Any]:
-    if not isinstance(daten, dict):
-        raise EingabeFehler(f"{quelle}: Wurzel muss ein JSON-Objekt sein")
-    unbekannt = set(daten) - {wurzel_feld}
-    if unbekannt:
-        raise EingabeFehler(f"{quelle}: unbekanntes Feld {sorted(unbekannt)!r}")
-    if wurzel_feld not in daten:
-        raise EingabeFehler(f"{quelle}: Pflichtfeld `{wurzel_feld}` fehlt")
-    liste = daten[wurzel_feld]
-    if not isinstance(liste, list):
-        raise EingabeFehler(f"{quelle}: `{wurzel_feld}` muss eine Liste sein")
-    return liste
+def fuehre_pipeline(spuren: list[dict[str, Any]], mandate: list, config: dict[str, Any],
+                    fenster: tuple, bis_stufe: str | None = None) -> dict[str, Any]:
+    """Phasen 2–7. Liefert {"stufen": …} und — bei vollem Lauf — die
+    Report-Kanäle. Jede Stufe wird beim Abschluss ihrer Phase eingefroren;
+    spätere Phasen bekommen nur Kopien davon."""
+    nach_id = {s["id"]: s for s in spuren}
+    stufen: dict[str, Any] = {}
+    ergebnis: dict[str, Any] = {"stufen": stufen}
 
+    stufen["erfassung"] = _einfrieren({"spuren": [spur_stufe(s) for s in spuren]})
+    if bis_stufe == "erfassung":
+        return ergebnis
+    stufen["bereinigung"] = _einfrieren(bereinigung(spuren, config, fenster))
+    if bis_stufe == "bereinigung":
+        return ergebnis
+    stufen["einheiten"] = _einfrieren(
+        einheiten(spuren, list(stufen["bereinigung"]["behalten"]), config))
+    if bis_stufe == "einheiten":
+        return ergebnis
+    stufen["zuordnung"] = _einfrieren(
+        zuordnung(_einfrieren(stufen["einheiten"]), nach_id, mandate, config))
+    if bis_stufe == "zuordnung":
+        return ergebnis
+    zeiten_stufe, warnungen, hinweise = zeiten(_einfrieren(stufen["zuordnung"]), nach_id, config)
+    stufen["zeiten"] = _einfrieren(zeiten_stufe)
+    if bis_stufe == "zeiten":
+        return ergebnis
 
-# --------------------------------------------------------------------------
-# Termine / Mails einlesen (strikt, Tippfehler-Diagnose)
-# --------------------------------------------------------------------------
-
-def _pruefe_termin(roh: Any, index: int) -> dict[str, Any]:
-    pfad = f"termine[{index}]"
-    if not isinstance(roh, dict):
-        raise EingabeFehler(f"{pfad}: muss ein JSON-Objekt sein")
-    unbekannt = set(roh) - TERMIN_FELDER
-    if unbekannt:
-        raise EingabeFehler(f"{pfad}: unbekanntes Feld {sorted(unbekannt)!r}")
-    fehlend = TERMIN_PFLICHTFELDER - set(roh)
-    if fehlend:
-        raise EingabeFehler(f"{pfad}: Pflichtfeld(er) fehlen: {sorted(fehlend)!r}")
-
-    betreff = _pruefe_str(roh.get("betreff"), "betreff", pfad, pflicht=True)
-    start = _pruefe_str(roh.get("start"), "start", pfad, pflicht=True)
-    ende = _pruefe_str(roh.get("ende"), "ende", pfad, pflicht=True)
-    teilnehmer = _pruefe_str_liste(roh.get("teilnehmer"), "teilnehmer", pfad)
-    ort = _pruefe_str(roh.get("ort"), "ort", pfad, pflicht=False)
-
-    # Dauer + Zeitvalidierung (ende <= start ist ein Eingabefehler, P3).
-    try:
-        minuten = dauer_minuten(start=start, ende=ende, minuten=None)
-    except ZeitEingabeFehler as exc:
-        raise EingabeFehler(f"{pfad}: {exc}") from exc
-
-    return {
-        "betreff": betreff, "start": start, "ende": ende, "teilnehmer": teilnehmer,
-        "ort": ort, "minuten": minuten, "datum": _iso_datum(start, "start", pfad),
-    }
-
-
-def _pruefe_mail(roh: Any, index: int) -> dict[str, Any]:
-    pfad = f"mails[{index}]"
-    if not isinstance(roh, dict):
-        raise EingabeFehler(f"{pfad}: muss ein JSON-Objekt sein")
-    unbekannt = set(roh) - MAIL_FELDER
-    if unbekannt:
-        raise EingabeFehler(f"{pfad}: unbekanntes Feld {sorted(unbekannt)!r}")
-    fehlend = MAIL_PFLICHTFELDER - set(roh)
-    if fehlend:
-        raise EingabeFehler(f"{pfad}: Pflichtfeld(er) fehlen: {sorted(fehlend)!r}")
-
-    zeitstempel = _pruefe_str(roh.get("zeitstempel"), "zeitstempel", pfad, pflicht=True)
-    betreff = _pruefe_str(roh.get("betreff"), "betreff", pfad, pflicht=True)
-    absender = _pruefe_str(roh.get("absender"), "absender", pfad, pflicht=False)
-    empfaenger = _pruefe_str_liste(roh.get("empfaenger"), "empfaenger", pfad)
-    richtung = roh.get("richtung")
-    if richtung not in RICHTUNG_WERTE:
-        raise EingabeFehler(f"{pfad}.richtung: muss eine von {sorted(RICHTUNG_WERTE)} sein, "
-                            f"ist: {richtung!r}")
-
-    return {
-        "zeitstempel": zeitstempel, "betreff": betreff, "absender": absender,
-        "empfaenger": empfaenger, "richtung": richtung,
-        "datum": _iso_datum(zeitstempel, "zeitstempel", pfad),
-    }
-
-
-def lese_termine(pfad: Path) -> list[dict[str, Any]]:
-    daten = _lade_json(pfad)
-    return [_pruefe_termin(t, i) for i, t in enumerate(_lade_liste(daten, "termine", str(pfad)))]
-
-
-def lese_mails(pfad: Path) -> list[dict[str, Any]]:
-    daten = _lade_json(pfad)
-    return [_pruefe_mail(m, i) for i, m in enumerate(_lade_liste(daten, "mails", str(pfad)))]
-
-
-def lese_config(pfad: Path | None) -> int | None:
-    """Liest `config.mail_pauschale_minuten` (int > 0 oder null). Fehlt die
-    Config, gilt `None` (Mails ohne Zeitwert → `ohne_zeitwert[]`)."""
-    if pfad is None:
-        return None
-    daten = _lade_json(pfad)
-    if not isinstance(daten, dict):
-        raise EingabeFehler(f"{pfad}: Wurzel muss ein JSON-Objekt sein")
-    unbekannt = set(daten) - {"mail_pauschale_minuten"}
-    if unbekannt:
-        raise EingabeFehler(f"{pfad}: unbekanntes Feld {sorted(unbekannt)!r}")
-    wert = daten.get("mail_pauschale_minuten")
-    if wert is None:
-        return None
-    if isinstance(wert, bool) or not isinstance(wert, int) or wert <= 0:
-        raise EingabeFehler(f"{pfad}.mail_pauschale_minuten: muss eine ganze Zahl > 0 oder "
-                            f"null sein, ist: {wert!r}")
-    return wert
-
-
-def _lade_json(pfad: Path) -> Any:
-    if not pfad.is_file():
-        raise EingabeFehler(f"{pfad}: Datei nicht gefunden")
-    try:
-        text = pfad.read_text(encoding="utf-8-sig")
-    except UnicodeDecodeError as exc:
-        raise EingabeFehler(f"{pfad}: keine gültige UTF-8-Datei ({exc})") from exc
-    except OSError as exc:
-        raise EingabeFehler(f"{pfad}: Datei nicht lesbar ({exc})") from exc
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError as exc:
-        raise EingabeFehler(f"{pfad}: kein gültiges JSON: {exc}") from exc
-
-
-# --------------------------------------------------------------------------
-# Zuordnung + Stichworte
-# --------------------------------------------------------------------------
-
-def klassifiziere(dokument: Dokument, mandate: list[Mandat]
-                  ) -> tuple[str, list[Kandidat], list[Kandidat]]:
-    """(status, alle_kandidaten, treffer_kandidaten).
-
-    status = 'eindeutig' (genau ein `treffer`), 'mehrdeutig' (mehrere
-    `treffer` **oder** nur `moeglicher_treffer`), 'nicht_zuordenbar' (keiner)."""
-    kandidaten = finde_kandidaten(dokument, mandate)
-    treffer = [k for k in kandidaten if k.kategorie == STUFE_TREFFER]
-    if len(treffer) == 1:
-        status = "eindeutig"
-    elif kandidaten:
-        status = "mehrdeutig"
-    else:
-        status = "nicht_zuordenbar"
-    return status, kandidaten, treffer
-
-
-def _termin_stichworte(termin: dict[str, Any]) -> list[str]:
-    """Stichworte = Fakten aus den Metadaten (Betreff, Ort, Teilnehmerzahl) —
-    nichts Erfundenes. Garantiert nicht-leer für den Abnehmer."""
-    stichworte: list[str] = []
-    if termin["betreff"].strip():
-        stichworte.append(termin["betreff"].strip())
-    if termin["ort"].strip():
-        stichworte.append(f"Ort: {termin['ort'].strip()}")
-    if termin["teilnehmer"]:
-        stichworte.append(f"Teilnehmerzahl: {len(termin['teilnehmer'])}")
-    return stichworte or ["Kalendertermin"]
-
-
-def _mail_stichworte(mail: dict[str, Any]) -> list[str]:
-    stichworte: list[str] = []
-    if mail["betreff"].strip():
-        stichworte.append(mail["betreff"].strip())
-    stichworte.append(f"E-Mail {mail['richtung']}")
-    return stichworte
-
-
-# --------------------------------------------------------------------------
-# Report bauen
-# --------------------------------------------------------------------------
-
-def _ueberlappungen(termine: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Warnungen für zeitlich überlappende Termine (Intervall-Schnitt). Zwei
-    Termine [start, ende) überlappen, wenn start_a < ende_b UND start_b <
-    ende_a. Die Zeitstempel sind bereits als gültig validiert (dauer_minuten)."""
-    intervalle = [(_dt.datetime.fromisoformat(t["start"]),
-                   _dt.datetime.fromisoformat(t["ende"]), t) for t in termine]
-    warnungen: list[dict[str, Any]] = []
-    for i in range(len(intervalle)):
-        for j in range(i + 1, len(intervalle)):
-            start_a, ende_a, a = intervalle[i]
-            start_b, ende_b, b = intervalle[j]
-            if start_a < ende_b and start_b < ende_a:
-                warnungen.append({
-                    "typ": "termin_ueberlappung",
-                    "termin_a": {"betreff": a["betreff"], "start": a["start"], "ende": a["ende"]},
-                    "termin_b": {"betreff": b["betreff"], "start": b["start"], "ende": b["ende"]},
-                    "hinweis": ("Zeitliche Überlappung — nicht beide Zeiträume in voller "
-                                "Länge abrechnen; die Kanzlei löst die Doppelerfassung auf."),
-                })
-    return warnungen
-
-
-def baue_report(termine: list[dict[str, Any]], mails: list[dict[str, Any]],
-                mandate: list[Mandat], mandat_warnungen: list[str],
-                pauschale: int | None, quelle_termine: str | None,
-                quelle_mails: str | None, kontext_dir: str) -> dict[str, Any]:
-    vorschlaege: list[dict[str, Any]] = []
-    mehrdeutig: list[dict[str, Any]] = []
-    nicht_zuordenbar: list[dict[str, Any]] = []
-    ohne_zeitwert: list[dict[str, Any]] = []
-
-    def _route(basis: dict[str, Any], status: str, kandidaten: list[Kandidat],
-               treffer: list[Kandidat], leistung: dict[str, Any]) -> None:
-        """Ein Eintrag in genau einen Ausgabekanal — für Termine wie für Mails
-        dieselbe Regel: eindeutig -> Vorschlag, mehrdeutig -> Rückfrage, sonst
-        Lücke."""
-        if status == "eindeutig":
-            vorschlaege.append({**basis, "leistung": leistung,
-                                "zuordnung": asdict(treffer[0]),
-                                "status": "zu_bestaetigen"})
-        elif status == "mehrdeutig":
-            mehrdeutig.append({**basis, "kandidaten": [asdict(k) for k in kandidaten],
-                               "hinweis": MEHRDEUTIG_HINWEIS})
-        else:
-            nicht_zuordenbar.append({**basis, "hinweis": NICHT_ZUORDENBAR_HINWEIS})
-
-    # --- Termine (haben immer einen Zeitwert aus start/ende) ---
-    for termin in termine:
-        dokument = Dokument(betreff=termin["betreff"],
-                            textauszug=" ".join(termin["teilnehmer"]))
-        status, kandidaten, treffer = klassifiziere(dokument, mandate)
-        _route({"quelle_typ": "kalender", "betreff": termin["betreff"],
-                "datum": termin["datum"]},
-               status, kandidaten, treffer,
-               {"datum": termin["datum"],
-                "az": treffer[0].az if treffer else None, "minuten": None,
-                "start": termin["start"], "ende": termin["ende"],
-                "stichworte": _termin_stichworte(termin), "quelle": "kalender"})
-
-    # --- Mails (Zeitwert nur aus der Kanzlei-Pauschale, sonst Lücke) ---
-    for mail in mails:
-        dokument = Dokument(betreff=mail["betreff"], absender_name=mail["absender"],
-                            textauszug=" ".join(mail["empfaenger"]))
-        status, kandidaten, treffer = klassifiziere(dokument, mandate)
-        basis = {"quelle_typ": "mail", "betreff": mail["betreff"], "datum": mail["datum"]}
-        if pauschale is None:
-            ohne_zeitwert.append({
-                **basis, "richtung": mail["richtung"],
-                "zuordnung_status": status,
-                "az": treffer[0].az if status == "eindeutig" else None,
-                "kandidaten": [asdict(k) for k in kandidaten],
-                "hinweis": OHNE_ZEITWERT_HINWEIS,
-            })
-            continue
-        _route(basis, status, kandidaten, treffer,
-               {"datum": mail["datum"],
-                "az": treffer[0].az if treffer else None, "minuten": pauschale,
-                "start": None, "ende": None,
-                "stichworte": _mail_stichworte(mail), "quelle": "mail"})
-
-    warnungen = _ueberlappungen(termine)
-
-    # --- Summen je Aktenzeichen, nur über eindeutige Vorschläge (P3) ---
-    zeit_eintraege = [
-        ZeitEintrag(az=v["leistung"]["az"], datum=v["leistung"]["datum"],
-                    minuten=_vorschlag_minuten(v))
-        for v in vorschlaege
-    ]
-    je_az = summe_je_az(zeit_eintraege)
-
-    return {
-        "meta": {
-            "erzeugt_von": ERZEUGT_VON,
-            "quelle_termine": quelle_termine,
-            "quelle_mails": quelle_mails,
-            "kontext_verzeichnis": kontext_dir,
-            "mail_pauschale_minuten": pauschale,
-            "anzahl_termine": len(termine),
-            "anzahl_mails": len(mails),
-            "mandat_warnungen": mandat_warnungen,
-            "deterministik": DETERMINISTIK,
-        },
-        "vorschlaege": vorschlaege,
-        "mehrdeutig": mehrdeutig,
-        "nicht_zuordenbar": nicht_zuordenbar,
-        "ohne_zeitwert": ohne_zeitwert,
+    kanaele = vorschlaege(_einfrieren(stufen["zuordnung"]), _einfrieren(stufen["zeiten"]),
+                          nach_id)
+    anzahl_in_einheiten = sum(len(e["spuren"]) for e in stufen["einheiten"])
+    anzahl_verworfen = len(stufen["bereinigung"]["verworfen"])
+    je_quelle: dict[str, int] = {}
+    for s in spuren:
+        je_quelle[s["quelle_typ"]] = je_quelle.get(s["quelle_typ"], 0) + 1
+    ergebnis.update(kanaele)
+    ergebnis.update({
+        "verworfen": _einfrieren(stufen["bereinigung"]["verworfen"]),
         "warnungen": warnungen,
-        "summen": {
-            "je_az": dict(sorted(je_az.items())),
-            "minuten_gesamt": sum(e.minuten for e in zeit_eintraege),
+        "hinweise": [h for s in spuren for h in s.get("ortszeit_hinweise", [])] + hinweise,
+        "summen": summen(kanaele, stufen["zeiten"]),
+        "zaehler": {
+            "anzahl_roh": len(spuren),
+            "anzahl_roh_je_quelle": je_quelle,
+            "anzahl_in_einheiten": anzahl_in_einheiten,
+            "anzahl_verworfen": anzahl_verworfen,
+            "invariante_roh_gleich_einheiten_plus_verworfen":
+                len(spuren) == anzahl_in_einheiten + anzahl_verworfen,
+            "anzahl_einheiten": len(stufen["einheiten"]),
+            "anzahl_zuordnungseinheiten": len(stufen["zuordnung"]),
+            **{f"anzahl_{k}": len(v) for k, v in kanaele.items()},
         },
-    }
+    })
+    return ergebnis
 
 
-def _vorschlag_minuten(vorschlag: dict[str, Any]) -> int:
-    """Effektive Minuten eines Vorschlags — einzige Quelle ist die `leistung`
-    (Mail-Pauschale ODER Termin-Dauer aus start/ende), nie das Modell."""
-    leistung = vorschlag["leistung"]
-    if leistung["minuten"] is not None:
-        return leistung["minuten"]
-    return dauer_minuten(start=leistung["start"], ende=leistung["ende"], minuten=None)
-
-
-# --------------------------------------------------------------------------
-# CLI
-# --------------------------------------------------------------------------
-
-def main(argv: list[str] | None = None) -> int:
+def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__,
-                                      formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--termine", help="Kalender-Metadaten (JSON, {\"termine\": [...]})")
-    parser.add_argument("--mails", help="Mail-Metadaten (JSON, {\"mails\": [...]})")
-    parser.add_argument("--kontext", required=True, help="kontext/-Verzeichnis (Mandate)")
-    parser.add_argument("--config", help="Config (JSON, {\"mail_pauschale_minuten\": int|null})")
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--modus", choices=("vorschlagen", "export"), default="vorschlagen")
+    for quelle_typ, (flag, wurzel, _f, _p) in QUELLEN.items():
+        parser.add_argument(flag, help=f"{quelle_typ}-Metadaten (JSON, {{\"{wurzel}\": [...]}})")
+    parser.add_argument("--kontext", help="kontext/-Verzeichnis (Mandate) — Pflicht im "
+                                          "Modus vorschlagen")
+    parser.add_argument("--config-kanzlei", help="Config-Ebene Kanzlei (JSON)")
+    parser.add_argument("--config", dest="config_alt",
+                        help="Alias für --config-kanzlei (rückwärtskompatibel)")
+    parser.add_argument("--config-team", help="Config-Ebene Team (JSON)")
+    parser.add_argument("--config-person", help="Config-Ebene Person (JSON)")
+    parser.add_argument("--von", help="Zeitfenster ab Tag JJJJ-MM-TT (inklusive)")
+    parser.add_argument("--bis", help="Zeitfenster bis Tag JJJJ-MM-TT (inklusive)")
+    parser.add_argument("--bis-stufe", choices=STUFEN,
+                        help="Pipeline nach dieser Stufe anhalten (nur meta + stufen)")
+    parser.add_argument("--bestaetigt", help="bestätigte Einträge (JSON) — Modus export")
+    parser.add_argument("--report", dest="vorschlag_report",
+                        help="Vorschlags-Report (JSON) — Modus export, optional: "
+                             "Abweichungen der bestätigten Minuten werden gewarnt")
+    parser.add_argument("--ausgabe-verzeichnis", help="Zielverzeichnis der Exporte — Modus export")
     parser.add_argument("--output", help="Zieldatei für den JSON-Report (Default: stdout)")
-    args = parser.parse_args(argv)
+    return parser
 
-    if not args.termine and not args.mails:
-        print("Fehler: mindestens eines von --termine/--mails ist erforderlich",
-              file=sys.stderr)
-        return 2
+
+def _config_pfade(args: argparse.Namespace) -> dict[str, Path | None]:
+    if args.config_kanzlei and args.config_alt:
+        raise EingabeFehler("--config ist ein Alias für --config-kanzlei — nur eines angeben")
+    kanzlei = args.config_kanzlei or args.config_alt
+    return {"kanzlei": Path(kanzlei) if kanzlei else None,
+            "team": Path(args.config_team) if args.config_team else None,
+            "person": Path(args.config_person) if args.config_person else None}
+
+
+def _vorschlagen(args: argparse.Namespace) -> dict[str, Any]:
+    quellen = {t: getattr(args, flag[2:]) for t, (flag, *_r) in QUELLEN.items()}
+    if not any(quellen.values()):
+        raise EingabeFehler("mindestens eine Quelle ist erforderlich ("
+                            + ", ".join(f[0] for f in QUELLEN.values()) + ")")
+    if not args.kontext:
+        raise EingabeFehler("--kontext ist im Modus vorschlagen erforderlich")
     kontext_dir = Path(args.kontext)
     if not kontext_dir.is_dir():
-        print(f"Fehler: kontext-Verzeichnis nicht gefunden: {kontext_dir}", file=sys.stderr)
-        return 2
+        raise EingabeFehler(f"kontext-Verzeichnis nicht gefunden: {kontext_dir}")
 
+    config_pfade = _config_pfade(args)
+    config, herkunft = lade_config(config_pfade)
+    tz = zone(config["zeitzone"])
+    von, bis = _datum(args.von, "--von"), _datum(args.bis, "--bis")
     try:
-        termine = lese_termine(Path(args.termine)) if args.termine else []
-        mails = lese_mails(Path(args.mails)) if args.mails else []
-        pauschale = lese_config(Path(args.config) if args.config else None)
-        mandate, mandat_warnungen = lese_kontext_mandate(kontext_dir)
-    except (EingabeFehler, KontextEingabeFehler) as exc:
-        print(f"Fehler: {exc}", file=sys.stderr)
-        return 2
+        fenster = tagesfenster_utc(von, bis, tz)
+    except ZeitEingabeFehler as exc:
+        raise EingabeFehler(f"Zeitfenster: {exc}") from exc
 
-    report = baue_report(
-        termine, mails, mandate, mandat_warnungen, pauschale,
-        str(args.termine) if args.termine else None,
-        str(args.mails) if args.mails else None, str(kontext_dir))
+    spuren: list[dict[str, Any]] = []
+    for quelle_typ, pfad in quellen.items():
+        if pfad:
+            spuren.extend(lese_quelle(quelle_typ, Path(pfad), tz))
+    mandate, mandat_warnungen = lese_kontext_mandate(kontext_dir)
 
+    meta = {
+        "erzeugt_von": ERZEUGT_VON,
+        "modus": "vorschlagen",
+        "quellen": {t: (str(p) if p else None) for t, p in quellen.items()},
+        "kontext_verzeichnis": str(kontext_dir),
+        "config_dateien": {k: (str(p) if p else None) for k, p in config_pfade.items()},
+        "config": config,
+        "config_herkunft": herkunft,
+        "zeitfenster": {"von": args.von, "bis": args.bis, "zeitzone": config["zeitzone"],
+                        "utc_start": fenster[0].isoformat() if fenster[0] else None,
+                        "utc_ende": fenster[1].isoformat() if fenster[1] else None},
+        "mandat_warnungen": mandat_warnungen,
+        "deterministik": DETERMINISTIK,
+    }
+    ergebnis = fuehre_pipeline(spuren, mandate, config, fenster, args.bis_stufe)
+    return {"meta": meta, **ergebnis}
+
+
+def _export(args: argparse.Namespace) -> dict[str, Any]:
+    if not args.bestaetigt or not args.ausgabe_verzeichnis:
+        raise EingabeFehler("Modus export braucht --bestaetigt und --ausgabe-verzeichnis")
+    config_pfade = _config_pfade(args)
+    config, herkunft = lade_config(config_pfade)
+    tz = zone(config["zeitzone"])
+    eintraege = lese_bestaetigt(Path(args.bestaetigt), tz)
+    vorschlag = (lese_vorschlag_report(Path(args.vorschlag_report))
+                 if args.vorschlag_report else None)
+    csv_text, actaport, warnungen, hinweise = baue_export(eintraege, config, tz, vorschlag)
+    dateien = schreibe_export(Path(args.ausgabe_verzeichnis), csv_text, actaport)
+    return {
+        "meta": {"erzeugt_von": ERZEUGT_VON, "modus": "export",
+                 "bestaetigt": str(args.bestaetigt),
+                 "vorschlag_report": (str(args.vorschlag_report)
+                                      if args.vorschlag_report else None),
+                 "ausgabe_verzeichnis": str(args.ausgabe_verzeichnis),
+                 "config_dateien": {k: (str(p) if p else None) for k, p in config_pfade.items()},
+                 "config_herkunft": herkunft,
+                 "deterministik": DETERMINISTIK,
+                 "hinweis": "Kein Upload: die Übertragung nach Actaport übernimmt die "
+                            "Kanzlei über ihren eigenen Actaport-Zugang nach Freigabe."},
+        "dateien": dateien,
+        "anzahl_eintraege": len(eintraege),
+        "anzahl_actaport_aufwaende": len(actaport["aufwaende"]),
+        "luecken": actaport["luecken"],
+        "warnungen": warnungen,
+        "hinweise": hinweise,
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
     try:
+        report = _export(args) if args.modus == "export" else _vorschlagen(args)
         schreibe_report(report, args.output)
-    except CliFehler as exc:
+    except (EingabeFehler, KontextEingabeFehler, CliFehler, ZeitEingabeFehler) as exc:
         print(f"Fehler: {exc}", file=sys.stderr)
         return 2
     return 0

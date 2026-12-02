@@ -1,0 +1,79 @@
+{
+  "zeitzone": "Europe/Berlin",
+  "mail_pauschale_minuten": 6,
+  "tageshoechstminuten": 600,
+  "verwerfen": {
+    "absender_muster": [
+      "*@newsletter.example"
+    ],
+    "benachrichtigung_absender": [
+      "noreply@*"
+    ],
+    "mindestminuten": 2,
+    "stichworte": [
+      "Mittagessen"
+    ]
+  },
+  "sperrwoerter_mandant": [
+    "Korrektur"
+  ],
+  "taetigkeitsarten": [
+    "Besprechung",
+    "Korrespondenz",
+    "Telefonat",
+    "Aktenbearbeitung"
+  ],
+  "taetigkeitsart_regeln": [
+    {
+      "quelle_typ": "anruf",
+      "taetigkeitsart": "Telefonat"
+    },
+    {
+      "stichwort": "Telefonkonferenz",
+      "taetigkeitsart": "Telefonat"
+    },
+    {
+      "stichwort": "Rückruf",
+      "taetigkeitsart": "Telefonat"
+    },
+    {
+      "quelle_typ": "mail",
+      "taetigkeitsart": "Korrespondenz"
+    },
+    {
+      "quelle_typ": "chat",
+      "taetigkeitsart": "Korrespondenz"
+    },
+    {
+      "stichwort": "Besprechung",
+      "taetigkeitsart": "Besprechung"
+    },
+    {
+      "quelle_typ": "aktivitaet",
+      "taetigkeitsart": "Aktenbearbeitung"
+    },
+    {
+      "quelle_typ": "dokument",
+      "taetigkeitsart": "Aktenbearbeitung"
+    },
+    {
+      "stichwort": "Fortbildung",
+      "taetigkeitsart": "Fortbildung"
+    }
+  ],
+  "mandate": {
+    "2026-001": {
+      "abrechnung": "stunden",
+      "sammelzeit_verboten": true,
+      "stundensatz": 250,
+      "actaport_akte": {
+        "laufendeNummer": 1,
+        "bezugsJahr": 2026
+      },
+      "actaport_mandant_id": 101
+    },
+    "2026-002": {
+      "abrechnung": "pauschal"
+    }
+  }
+}

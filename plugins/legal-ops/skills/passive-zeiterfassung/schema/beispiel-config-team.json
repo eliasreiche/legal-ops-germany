@@ -1,0 +1,16 @@
+{
+  "pauschale_minuten": {
+    "mail": 6,
+    "chat": 3
+  },
+  "intern_stichworte": [
+    "Fortbildung",
+    "Teambesprechung"
+  ],
+  "intern_az": "INTERN-2026",
+  "mandate": {
+    "2026-001": {
+      "stundensatz": 280
+    }
+  }
+}

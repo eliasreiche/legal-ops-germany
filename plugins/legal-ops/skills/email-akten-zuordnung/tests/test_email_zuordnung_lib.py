@@ -41,6 +41,14 @@ def test_az_gefunden_in_text_kein_treffer():
     assert not az_gefunden_in_text("2026-001", "Ganz anderer Text ohne Bezug.")
 
 
+def test_az_gefunden_in_text_nur_an_token_grenze():
+    # Ein längeres Aktenzeichen enthält das kürzere nicht.
+    assert not az_gefunden_in_text("2026-001", "Unser Zeichen 2026-0012")
+    assert not az_gefunden_in_text("2026-001", "Unser Zeichen 2026-001/26")
+    # Satzzeichen und Klammern bleiben Grenzen.
+    assert az_gefunden_in_text("2026-001", "Unser Zeichen (2026-001).")
+
+
 def test_az_gefunden_in_text_leeres_az_nie_treffer():
     assert not az_gefunden_in_text("", "2026-001 kommt hier vor")
 

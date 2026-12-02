@@ -1,0 +1,16 @@
+{
+  "anrufe": [
+    {
+      "start": "2026-07-07T11:00:00",
+      "ende": "2026-07-07T11:12:00",
+      "gegenstelle": "Zweite Beispiel KG",
+      "richtung": "eingehend"
+    },
+    {
+      "start": "2026-07-08T14:00:00",
+      "ende": "2026-07-08T14:05:00",
+      "gegenstelle": "+49 30 0000000",
+      "richtung": "ausgehend"
+    }
+  ]
+}

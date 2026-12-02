@@ -1,0 +1,109 @@
+{
+  "eintraege": [
+    {
+      "einheit": "E1",
+      "az": "2026-001",
+      "datum": "2026-07-06",
+      "minuten": 45,
+      "abrechenbar_minuten": 45,
+      "taetigkeitsart": "Besprechung",
+      "text": "Besprechung mit der Mandantin zum Sachstand des Verfahrens",
+      "text_max_zeichen": 450,
+      "start": "2026-07-06T09:00:00"
+    },
+    {
+      "einheit": "E3",
+      "az": "INTERN-2026",
+      "datum": "2026-07-07",
+      "minuten": 90,
+      "abrechenbar_minuten": 0,
+      "taetigkeitsart": null,
+      "text": "Interne Fortbildung zur Datenschutz-Grundverordnung",
+      "text_max_zeichen": 900,
+      "start": "2026-07-07T14:00:00"
+    },
+    {
+      "einheit": "E4",
+      "az": "2026-001",
+      "datum": "2026-07-08",
+      "minuten": 60,
+      "abrechenbar_minuten": 60,
+      "taetigkeitsart": "Telefonat",
+      "text": "Telefonkonferenz mit der Gegenseite",
+      "text_max_zeichen": 600,
+      "start": "2026-07-08T10:00:00"
+    },
+    {
+      "einheit": "E5",
+      "az": "2026-002",
+      "datum": "2026-07-08",
+      "minuten": 45,
+      "abrechenbar_minuten": 0,
+      "taetigkeitsart": "Telefonat",
+      "text": "Rückruf zur Terminabstimmung",
+      "text_max_zeichen": 450,
+      "start": "2026-07-08T10:30:00"
+    },
+    {
+      "einheit": "E6",
+      "az": "INTERN-2026",
+      "datum": "2026-07-08",
+      "minuten": 30,
+      "abrechenbar_minuten": 0,
+      "taetigkeitsart": null,
+      "text": "Teambesprechung zur Wochenplanung",
+      "text_max_zeichen": 300,
+      "start": "2026-07-08T08:30:00"
+    },
+    {
+      "einheit": "E7a",
+      "az": "2026-001",
+      "datum": "2026-07-06",
+      "minuten": 6,
+      "abrechenbar_minuten": 6,
+      "taetigkeitsart": "Korrespondenz",
+      "text": "E-Mail an die Gegenseite: Rückfrage zur Fristsetzung",
+      "text_max_zeichen": 60
+    },
+    {
+      "einheit": "E7b",
+      "az": "2026-001",
+      "datum": "2026-07-06",
+      "minuten": 6,
+      "abrechenbar_minuten": 6,
+      "taetigkeitsart": "Korrespondenz",
+      "text": "Prüfung der Antwort der Gegenseite zur Fristsetzung",
+      "text_max_zeichen": 60
+    },
+    {
+      "einheit": "E8",
+      "az": "2026-001",
+      "datum": "2026-07-07",
+      "minuten": 6,
+      "abrechenbar_minuten": 6,
+      "taetigkeitsart": "Korrespondenz",
+      "text": "Prüfung der Rückfrage zum Zahlungsziel",
+      "text_max_zeichen": 60
+    },
+    {
+      "einheit": "E10",
+      "az": "2026-001",
+      "datum": "2026-07-08",
+      "minuten": 3,
+      "abrechenbar_minuten": 3,
+      "taetigkeitsart": "Korrespondenz",
+      "text": "Chat mit der Geschäftsführung zum Vertragsentwurf",
+      "text_max_zeichen": 40
+    },
+    {
+      "einheit": "E14",
+      "az": "2026-001",
+      "datum": "2026-07-07",
+      "minuten": 40,
+      "abrechenbar_minuten": 40,
+      "taetigkeitsart": "Aktenbearbeitung",
+      "text": "Prüfung und Überarbeitung der Fristenberechnung",
+      "text_max_zeichen": 400
+    }
+  ]
+}

@@ -37,7 +37,7 @@ verarbeiten. Beispiel: [`beispiel-leistungen.json`](beispiel-leistungen.json).
 | `minuten` | nein (Default `null`) | ganze Zahl > 0 oder `null` | Direkte Minutenangabe. **Entweder** dies **oder** `start`+`ende` — beides zugleich oder nur eine Seite von `start`/`ende` ist ein Eingabefehler (Exit 2). |
 | `start` / `ende` | nein (Default `null`) | ISO-8601-Zeitstempel oder `null` | Kalender-Zeitraum, aus dem die Dauer berechnet wird (`core/calc/zeit`, Aufrunden auf volle Minuten). Beide Felder müssen zusammen gesetzt sein. |
 | `stichworte` | ja | Liste nicht-leerer Texte | Rohmaterial für die Formulierung durch Claude (Schritt 2 im SKILL.md-Ablauf) — wird vom Executor wörtlich in den Report übernommen, nie interpretiert. Dünne Listen (1 Stichwort) sind zulässig, führen aber zu einem knappen Text (siehe SKILL.md). |
-| `quelle` | ja | `kalender` \| `mail` \| `manuell` | Herkunft des Eintrags — reine Dokumentation, keine Rechenwirkung. |
+| `quelle` | ja | `kalender` \| `mail` \| `chat` \| `anruf` \| `dokument` \| `aktivitaet` \| `manuell` | Herkunft des Eintrags — reine Dokumentation, keine Rechenwirkung. Die Werte `chat`, `anruf`, `dokument`, `aktivitaet` entsprechen den Quellen von `passive-zeiterfassung`. |
 
 Ein unbekanntes Feld in einem Eintrag ist ein Eingabefehler (Tippfehler-
 Diagnose, Exit 2), ebenso ein fehlendes Pflichtfeld (`datum`, `stichworte`,

@@ -11,11 +11,17 @@ führende/folgende Leerzeichen entfernt. Groß-/Kleinschreibung bleibt
 erhalten — Aktenzeichen sind i. d. R. schreibweisentreu (z. B. "2026-001",
 "12 O 345/26 K01").
 
-Bewusst **kein** Wortgrenzen-Check (`\\b`) beim Substring-Vergleich:
-Aktenzeichen enthalten häufig eigene Trennzeichen (`/`, `-`, Leerzeichen),
-die faktisch bereits Wortgrenzen bilden; ein zusätzlicher `\\b`-Check
-würde Aktenzeichen an ihrem Rand (z. B. direkt gefolgt von Interpunktion
-wie "2026-001," oder eingebettet wie "(2026-001)") verpassen.
+## Token-Grenze
+
+Ein Treffer zählt nur an einer **Token-Grenze**: Das Aktenzeichen darf im
+Text nicht von einem Buchstaben/einer Ziffer fortgesetzt oder eingeleitet
+werden — auch nicht über ein Verbindungszeichen (`-`, `/`) hinweg und nicht
+über einen Punkt, an den eine Ziffer anschließt. So ist „2026-001"
+**nicht** in „2026-0012", „2026-001-2", „2026-001/26", „2026-001.2" oder
+„X2026-001" enthalten. Satzzeichen, Klammern, Dateiendungen am Rand
+und Unterstriche bleiben Grenzen: „2026-001,", „(2026-001)", „2026-001.",
+„2026-001.docx" und „Entwurf_2026-001_v2" treffen weiterhin. Kein einfaches `\\b`, weil
+Aktenzeichen selbst mit Nicht-Wortzeichen beginnen oder enden können.
 
 ## Wiederverwendungs-Entscheidung (Az-Regex)
 
@@ -50,8 +56,17 @@ def normalisiere_az(wert: str) -> str:
     return _WHITESPACE_RE.sub(" ", wert).strip()
 
 
+def _az_muster(az_norm: str) -> re.Pattern:
+    """`az_norm` an einer Token-Grenze (siehe Modul-Doku)."""
+    # `[^\W_]` = Buchstabe oder Ziffer (der Unterstrich ist ein Trenner, z. B.
+    # in Dateinamen wie „Entwurf_2026-001_v2.docx").
+    return re.compile(r"(?<![^\W_])(?<![^\W_][-/])(?<!\d\.)" + re.escape(az_norm)
+                      + r"(?![^\W_])(?![-/][^\W_])(?!\.\d)")
+
+
 def az_gefunden_in_text(az: str, text: str) -> bool:
-    """True, wenn das normalisierte `az` als Teilstring im normalisierten `text` vorkommt.
+    """True, wenn das normalisierte `az` im normalisierten `text` an einer
+    Token-Grenze vorkommt (nicht als Teil eines längeren Aktenzeichens).
 
     Ein leeres `az` ergibt nie einen Treffer (kein Aktenzeichen ist kein
     Freibrief für "trifft auf alles zu") — ebenso ein leerer `text`.
@@ -59,4 +74,40 @@ def az_gefunden_in_text(az: str, text: str) -> bool:
     az_norm = normalisiere_az(az)
     if not az_norm:
         return False
-    return az_norm in normalisiere_az(text)
+    return _az_muster(az_norm).search(normalisiere_az(text)) is not None
+
+
+# --------------------------------------------------------------------------
+# Az-Angaben ohne Mandat (Hinweis „neues Mandat anlegen?")
+# --------------------------------------------------------------------------
+
+# Eine Az-Angabe ist ein ausdrücklicher Marker („Az.", „Az:", „Aktenzeichen")
+# mit nachfolgender Zeichenkette, die mit einer Ziffer beginnt. Bewusst eng:
+# ohne Marker wird keine Ziffernfolge als Aktenzeichen gedeutet (ein Datum
+# oder eine Telefonnummer ist kein Aktenzeichen).
+_AZ_MARKER_RE = re.compile(r"(?<!\w)(?:Az\.?|Aktenzeichen)\s*:?\s*(?=\d)", re.IGNORECASE)
+_AZ_TOKEN_RE = re.compile(r"[^\s,;()\[\]]+")
+
+
+def unbekannte_az_angaben(text: str, bekannte_az: list[str]) -> list[str]:
+    """Az-Angaben im `text`, auf die kein bekanntes Aktenzeichen folgt.
+
+    Für jeden Marker wird geprüft, ob der Text direkt dahinter (nach
+    Whitespace-Normalisierung) mit einem der `bekannte_az` beginnt und dort
+    eine Token-Grenze folgt — dann ist die Angabe bekannt („Az. 2026-0012"
+    ist also **nicht** das bekannte „2026-001"). Sonst wird das erste Token nach dem Marker (ohne
+    abschließende Satzzeichen) gemeldet. Reihenfolge wie im Text, ohne
+    Dubletten. Es wird nie ein Mandat geraten — nur die Angabe gemeldet.
+    """
+    norm = normalisiere_az(text)
+    bekannte = [_az_muster(normalisiere_az(a)) for a in bekannte_az if normalisiere_az(a)]
+    gefunden: list[str] = []
+    for m in _AZ_MARKER_RE.finditer(norm):
+        rest = norm[m.end():]
+        if any(a.match(rest) for a in bekannte):
+            continue
+        token_m = _AZ_TOKEN_RE.match(rest)
+        token = token_m.group(0).rstrip(".:-") if token_m else ""
+        if token and token not in gefunden:
+            gefunden.append(token)
+    return gefunden

@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "erzeugt_von": "passive-zeiterfassung/executor.py",
+    "modus": "export",
+    "bestaetigt": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-bestaetigt.json",
+    "vorschlag_report": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-report.json",
+    "ausgabe_verzeichnis": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-export",
+    "config_dateien": {
+      "kanzlei": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-config-kanzlei.json",
+      "team": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-config-team.json",
+      "person": "plugins/legal-ops/skills/passive-zeiterfassung/schema/beispiel-config-person.json"
+    },
+    "config_herkunft": {
+      "actaport_benutzer_id": "person",
+      "intern_az": "team",
+      "intern_stichworte": "team",
+      "mandate.2026-001.abrechnung": "kanzlei",
+      "mandate.2026-001.actaport_akte": "kanzlei",
+      "mandate.2026-001.actaport_mandant_id": "kanzlei",
+      "mandate.2026-001.sammelzeit_verboten": "kanzlei",
+      "mandate.2026-001.stundensatz": "team",
+      "mandate.2026-002.abrechnung": "kanzlei",
+      "pauschale_minuten": "team",
+      "sperrwoerter_mandant": "kanzlei",
+      "taetigkeitsart_regeln": "kanzlei",
+      "taetigkeitsarten": "kanzlei",
+      "tageshoechstminuten": "kanzlei",
+      "verwerfen": "kanzlei",
+      "zeichen_pro_stunde": "person",
+      "zeitzone": "kanzlei"
+    },
+    "deterministik": "Alle Minuten-, Datums- und Zuordnungswerte in diesem Report sind Executor-Ergebnisse (P3), nicht modellgeneriert.",
+    "hinweis": "Kein Upload: die Übertragung nach Actaport übernimmt die Kanzlei über ihren eigenen Actaport-Zugang nach Freigabe."
+  },
+  "dateien": [
+    "zeiterfassung.csv",
+    "actaport-aufwaende.json"
+  ],
+  "anzahl_eintraege": 10,
+  "anzahl_actaport_aufwaende": 7,
+  "luecken": [
+    {
+      "einheit": "E3",
+      "az": "INTERN-2026",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    },
+    {
+      "einheit": "E5",
+      "az": "2026-002",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    },
+    {
+      "einheit": "E6",
+      "az": "INTERN-2026",
+      "grund": "keine Actaport-Akte: weder mandate[az].actaport_akte noch Aktenzeichen im Format <Nummer>/<Jahr>"
+    }
+  ],
+  "warnungen": [
+    {
+      "typ": "text_zu_lang",
+      "einheit": "E10",
+      "zeichen": 49,
+      "text_max_zeichen": 40,
+      "hinweis": "Text länger als das Zeitbudget — kürzen oder bewusst so übernehmen."
+    }
+  ],
+  "hinweise": []
+}
