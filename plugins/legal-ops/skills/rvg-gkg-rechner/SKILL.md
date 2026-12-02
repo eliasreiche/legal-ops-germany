@@ -1,22 +1,21 @@
 ---
 name: rvg-gkg-rechner
 description: "Berechnet RVG-Anwaltsvergütung, GKG-Gerichtskosten (Wertgebühren, Zivilsachen) und FamGKG-Gerichtskosten in Familiensachen samt Verfahrenswert-Ermittlung (§§ 33 ff. FamGKG) deterministisch mit nachvollziehbarer Rechenkette — Tabellenstand nach Stichtag (KostRÄG 2021 / KostBRÄG 2025), Gebührensätze, Anrechnung, Auslagen, USt. Triggert bei RVG berechnen, Gerichtskosten/GKG, FamGKG, Familiensache, Verfahrenswert, Scheidungskosten, Kostenvoranschlag Scheidung/Versorgungsausgleich/Unterhalt/Sorgerecht/Gewaltschutz/Abstammung/Ehewohnung, einstweilige Anordnung Familiensache, Anwaltsvergütung, Streitwert zu Gebühren, Kostennote, Vergütungsberechnung."
-status: beta
+status: getestet
 welle: 1
 bereich: zeit-abrechnung
 rdg_einordnung: "Rechnerische Gebührenermittlung nach den gesetzlichen Wertgebührentabellen (§ 13 RVG / Anlage 2 RVG, § 34 GKG / Anlage 2 GKG, § 28 FamGKG / Anlage 2 FamGKG) und einem festen Katalog von VV-RVG-/KV-GKG-/KV-FamGKG-Positionen — keine Beratung zur Gebührenstrategie, keine Billigkeitsentscheidung nach § 14 RVG (z. B. Satz der Geschäftsgebühr) und keine Kostenverteilungsentscheidung (§ 91 ff. ZPO; in Familiensachen die Kostenentscheidung des Gerichts). Verfahrenswerte nach dem FamGKG nur aus gesetzlich festen Regeln (Einkommenskomponente und Grenzen § 43, Prozentsätze § 50, Zwölfmonatsbetrag § 51, Festwerte §§ 42 Abs. 3, 45, 47–49 je vom Nutzer angegebener Fallgruppe, Verbund § 44, Ausgangswert der einstweiligen Anordnung § 41 Satz 2 nur auf ausdrückliche Angabe); Ermessens- und Billigkeitsentscheidungen des Gerichts (§ 43 Abs. 1 Satz 1, § 41 Satz 1, §§ 44 Abs. 3, 45 Abs. 3, 47 Abs. 2, 48 Abs. 3, 49 Abs. 2, 50 Abs. 3 FamGKG) trifft der Rechner nie — sie kommen nur als ausdrücklich markierte Nutzereingabe hinein."
 daten_hinweis: "Benötigt nur Streitwert bzw. Verfahrenswert, Stichtag und Gebührentatbestände; für die FamGKG-Verfahrenswert-Ermittlung zusätzlich reine Beträge (bereinigtes Nettoeinkommen der Ehegatten, Unterhaltsbeträge, Anzahl der Versorgungsanrechte) — keine Namen oder sonstigen Mandantendaten erforderlich, nur die Zahlen eingeben. Der Executor arbeitet rein lokal, ohne Netzwerkzugriff."
 haftung: "Zweitkontrolle, zwingend: Der Rechner ersetzt keine anwaltliche Prüfung der Kostenrechnung. Es geht um Geld (Anwalts- und Gerichtskosten) — jeder Betrag ist vor Versand/Festsetzung von der Kanzlei gegenzuprüfen, insbesondere Satzwahl bei Rahmengebühren, Anrechnung und Tabellenstand."
+haendisch_getestet: 2026-12-02
 ---
 
 # rvg-gkg-rechner
 
-> **Status: `beta`** — der **RVG-/GKG-Teil** ist vom Maintainer am
-> 2026-09-22 händisch abgenommen. Der **FamGKG-Teil** (Block `famgkg`,
-> Verfahrenswert-Ermittlung) ist neu: automatisierte Tests laufen grün
-> (`tests/test_famgkg_*.py`, Orakel = die Zahlen des Gesetzes, siehe dort),
-> die händische Abnahme durch den Maintainer steht aus. Weil der Reifegrad je
-> Skill gilt, steht der Skill bis dahin insgesamt auf `beta` (siehe
+> **Status: `getestet`** — automatisierte Tests laufen grün in CI; händische
+> Live-Abnahme durch den Maintainer: RVG-/GKG-Teil am 2026-09-22, FamGKG-Teil
+> (Block `famgkg`, Verfahrenswert-Ermittlung) am 2026-12-02. Keine
+> Produktions-Garantie — Zweitkontrolle bleibt Pflicht (siehe
 > [CONVENTIONS.md](https://github.com/eliasreiche/legal-ops-germany/blob/main/CONVENTIONS.md), Reifegrad-Leiter).
 
 ## Zweck

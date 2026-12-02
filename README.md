@@ -4,8 +4,8 @@
 
 Open-Source-Library aus **Claude-Skills und deterministischen Python-Executors** für die
 **non-billable Workflows** deutscher Boutique- und Kleinkanzleien — Fristenberechnung
-(ZPO/BGB) mit Kalender-Export, Gebühren (RVG/GKG), GwG-Risikoklassifizierung mit
-verifizierter Hochrisiko-Länderliste, Aktenkopf-Extraktion, Interessenkollisions-Check,
+(ZPO/BGB) mit Kalender-Export, Gebühren (RVG/GKG/FamGKG), GwG-Risikoklassifizierung mit
+verifizierter Hochrisiko-Länderliste, Sanktionslisten-Screening (EU/UN), Aktenkopf-Extraktion, Interessenkollisions-Check,
 DATEV-EXTF-Export und mehr. Reifegrad je Skill: siehe generierte
 [Status-Tabelle](#skill-status). Funktionsweise ausschließlich nach deutschem Recht.
 
@@ -34,9 +34,10 @@ insbesondere im Hinblick auf:
 - **KI-Verordnung** — VO (EU) 2024/1689 (Risiko-Einstufung, Transparenz- und
   Betreiberpflichten).
 
-**Mandantendaten gehören ausschließlich in regulatorisch und technisch sichere Tools.** Optionale Live-Anbindungen (vorhandene MCP-Konnektoren, z. B. Microsoft 365;
-EU-/UN-Sanktionslisten geplant) geben Daten nach außen — Freigabe des jeweiligen
-Datenflusses ist Sache der Kanzlei.
+**Mandantendaten gehören ausschließlich in regulatorisch und technisch sichere Tools.** Optionale Live-Anbindungen (vorhandene MCP-Konnektoren, z. B. Microsoft 365)
+geben Daten nach außen — Freigabe des jeweiligen Datenflusses ist Sache der Kanzlei.
+Der Abruf der EU-/UN-Sanktionslisten für `gwg-live-screening` lädt nur öffentliche
+Listen herunter und sendet keine Mandantendaten; das Screening selbst läuft lokal.
 
 ## Wie es funktioniert
 
@@ -109,7 +110,7 @@ Tabelle wird generiert von [`plugins/legal-ops/core/verify/struktur_lint.py`](pl
 | Skill | Bereich | Welle | Status |
 |---|---|---|---|
 | [`fristenrechner`](plugins/legal-ops/skills/fristenrechner/SKILL.md) | `fristen-termine` | 1 | ✅ `getestet` |
-| [`rvg-gkg-rechner`](plugins/legal-ops/skills/rvg-gkg-rechner/SKILL.md) | `zeit-abrechnung` | 1 | 🧪 `beta` |
+| [`rvg-gkg-rechner`](plugins/legal-ops/skills/rvg-gkg-rechner/SKILL.md) | `zeit-abrechnung` | 1 | ✅ `getestet` |
 | [`gwg-risiko-check`](plugins/legal-ops/skills/gwg-risiko-check/SKILL.md) | `compliance` | 2 | 🧪 `beta` |
 | [`interessenkollision-check`](plugins/legal-ops/skills/interessenkollision-check/SKILL.md) | `compliance` | 2 | 🧪 `beta` |
 | [`aktenkopf-extraktor`](plugins/legal-ops/skills/aktenkopf-extraktor/SKILL.md) | `intake` | 2 | 🧪 `beta` |
@@ -163,7 +164,7 @@ Details je Skill im jeweiligen `SKILL.md`; Manifest:
 
 ### Voraussetzungen
 
-Python ≥ 3.x und `pytest` sind unter [Entwicklung](#entwicklung) beschrieben
+Python 3 (CI prüft mit 3.12) und `pytest` sind unter [Entwicklung](#entwicklung) beschrieben
 (nur zum Ausführen der Tests nötig, nicht für den Skill-Betrieb selbst).
 
 **Optionale System-Werkzeuge** — je nachdem, welche eingehenden
@@ -196,4 +197,4 @@ pip install pytest && pytest -q                           # Tests (inkl. Install
 
 ## Lizenz
 
-[Apache-2.0](LICENSE) · Attributionen: [NOTICE](NOTICE)
+[GPL-3.0](LICENSE) · Attributionen: [NOTICE](NOTICE)
