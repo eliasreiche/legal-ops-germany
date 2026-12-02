@@ -77,12 +77,45 @@ Docstrings für Herleitung/Grenzen). Kurzfassung, je (E-Mail × Mandat)-Paar:
 
 | Stufe | Kriterium | Sucht in | `kategorie` |
 |---|---|---|---|
-| Z0 | eigenes Aktenzeichen wörtlich (nach Whitespace-Normalisierung) | Betreff, Textauszug | `treffer` |
+| Z0 | eigenes Aktenzeichen wörtlich (nach Whitespace-Normalisierung) an einer Token-Grenze — siehe unten | Betreff, Textauszug | `treffer` |
 | Z1 | Parteiname (`mandant`/`gegenseite`) als zusammenhängende Phrase nach Normalisierung | Betreff, Textauszug, Absendername | `treffer` |
 | Z2 | alle normalisierten Namens-Tokens im Text (Wortreihenfolge unerheblich) | Betreff, Textauszug, Absendername | `treffer` |
 | Z2N | **Nachname + Korroboration**: die Nachnamen von `mandant` **und** `gegenseite` desselben Mandats stehen je **wörtlich** und in **Personen-Position** (Anrede davor oder expliziter Rubrum-Trenner "./."/" gegen " neben der anderen Partei — bloße Wort-Nachbarschaft reicht nicht) im Dokument | Betreff, Textauszug, Absendername | `moeglicher_treffer` |
 | Z3 | alle Namens-Tokens phonetisch (Kölner Phonetik) im Text wiedergefunden | Betreff, Textauszug, Absendername | `moeglicher_treffer` |
 | Z4 | Ø beste Zeichenketten-Ähnlichkeit je Namens-Token ≥ `--schwelle-moeglich` (Default `0.85`, wie `interessenkollision-check`) | Betreff, Textauszug, Absendername | `moeglicher_treffer` |
+
+**Z0-Token-Grenze** (nur in Betreff und Textauszug; der Absendername geht
+nur in Z1–Z4 ein). Das Aktenzeichen zählt nur an einer **Token-Grenze**,
+vorn und hinten gleich: Direkt davor oder dahinter darf kein Buchstabe und
+keine Ziffer stehen (der Unterstrich ist ein Trenner), und ein
+Verbindungszeichen (`-`, `/`, `.`, `\`; `–` und `‑` gelten als `-`) mit
+einer Ziffer auf der anderen Seite setzt das Aktenzeichen fort. **Einzige
+Ausnahme ist ein Datum** `JJJJ-MM-TT`, `JJJJMMTT` oder `TT.MM.JJJJ` (gültige
+Monats-/Tagesbereiche) auf der anderen Seite des Verbindungszeichens — vorn
+wie hinten; die Datumsprüfung geht der Fortsetzungsregel vor
+(„2026-001.06.07.2026" ist keine Unterakte „2026-001.06"). Treffer für
+„2026-001": „Az. 2026-001, Frist", „(2026-001).", „Klage-2026-001.pdf",
+„2026-001-Klageschrift.docx", „2026-001.docx", „Entwurf_2026-001_v2",
+„2026-07-06-2026-001-Klage.docx", „20260706-2026-001.docx",
+„2026-001-2026-07-06 Schreiben.pdf", „06.07.2026-2026-001 Klage.docx",
+„06.07.2026_2026-001.docx", „2026-001-06.07.2026 Schreiben.pdf". **Kein
+Treffer** (fällt auf schwächere Stufen bzw. offen zurück): „2026-0012",
+„X2026-001", „2026-001v2.docx" (Buchstabe direkt dahinter; ebenso
+„123/26K01" für „123/26"), ungültige Daten („32.07.2026-2026-001",
+„06.13.2026-2026-001"), Unterakten wie „2026-001-2", „2026-001/26",
+„2026-001.2", „AW: 2026-001/1 Rückfrage", verkettete Aktenzeichen wie
+„2026-001/2026-002" oder „2026-001-2026-002" (für **beide** Akten kein
+Treffer — nie falsch eindeutig) sowie Zahlenfolgen wie „1-2026-001",
+„06/12/2026" (für „12/2026") und Zahlen-Ordner im Fließtext
+(„Mandate/2026/2026-001"). Buchstaben-Zusätze („2026-001-A", „2026-001/A",
+„A-2026-001") treffen das Stamm-Aktenzeichen; sind Stamm und Unterakte beide
+als Mandat angelegt, ergibt das zwei Treffer = mehrdeutig.
+`unbekannte_az_angaben`: Eine Angabe nach „Az."/„Aktenzeichen" gilt nur als
+bekannt, wenn sie nach dieser Regel ein bekanntes Aktenzeichen enthält.
+Verkettete Angaben („Az. 2026-001/2026-002", „Az. 2026/2026-001") werden
+deshalb als unbekannte Angabe gemeldet — die Kanzlei klärt sie. Ablagepfade
+(`Dokument.pfade`) übergibt dieser Skill nicht — eine Mail hat keinen
+Ablagepfad. Details: `core/calc/zuordnung/az.py`.
 
 Z0 wird immer zuerst geprüft (sicherste Stufe): findet sich das Az, wird
 für dieses Mandat kein Parteiname-Abgleich mehr durchgeführt. Pro

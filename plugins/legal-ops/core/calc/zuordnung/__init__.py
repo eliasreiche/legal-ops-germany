@@ -20,7 +20,7 @@ Z2N/Z3/Z4 sind `moeglicher_treffer`.
 """
 from __future__ import annotations
 
-from .az import az_gefunden_in_text, normalisiere_az, unbekannte_az_angaben
+from .az import az_gefunden_in_pfad, az_gefunden_in_text, normalisiere_az, unbekannte_az_angaben
 from .parteisuche import (
     SCHWELLE_MOEGLICH_DEFAULT,
     STUFE_MOEGLICH,
@@ -42,6 +42,7 @@ from .zuordnung import (
 
 __all__ = [
     "normalisiere_az",
+    "az_gefunden_in_pfad",
     "az_gefunden_in_text",
     "unbekannte_az_angaben",
     "STUFE_TREFFER",

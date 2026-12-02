@@ -190,6 +190,7 @@ def _pruefe_spur(quelle_typ: str, roh: Any, index: int, tz: ZoneInfo) -> dict[st
         pfad_wert = _text(roh, "pfad", pfad)
         spur["personen"] = [pfad_wert] if pfad_wert else []
         spur["gegenseite"] = spur["personen"]
+        spur["pfad"] = pfad_wert
         spur["aktion"] = _enum(roh, "aktion", pfad, AKTION_WERTE, pflicht=False)
     elif quelle_typ == "aktivitaet":
         spur["betreff"] = _text(roh, "titel", pfad)

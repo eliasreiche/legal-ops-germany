@@ -71,6 +71,20 @@ def test_cli_input_json(tmp_path):
     assert report["dokumente"][0]["kandidaten"][0]["az"] == "2026-001"
 
 
+def test_cli_verkettete_aktenzeichen_kein_eindeutiger_z0(tmp_path):
+    eingabe = tmp_path / "metadaten.json"
+    eingabe.write_text(json.dumps([
+        {"absender_name": "Gericht", "betreff": "Az. 2026-001/2026-002 Verbindungsbeschluss",
+         "textauszug": "", "datum": "2026-07-06"},
+        {"absender_name": "x", "betreff": "2026-001-2026-002 Vergleich.pdf",
+         "textauszug": "", "datum": "2026-07-06"},
+    ]), encoding="utf-8")
+    ergebnis = _lauf("--input", str(eingabe), "--kontext", str(BEISPIEL_KONTEXT))
+    assert ergebnis.returncode == 0, ergebnis.stderr
+    for dok in json.loads(ergebnis.stdout)["dokumente"]:
+        assert not [k for k in dok["kandidaten"] if k["stufe"] == "Z0"], dok["betreff"]
+
+
 def test_cli_output_datei(tmp_path):
     eml = tmp_path / "mail.eml"
     _schreibe_eml(eml, "Ohne Bezug", "Neutraler Inhalt ohne Mandatsbezug")

@@ -203,7 +203,8 @@ def _dokument(spuren: list[dict[str, Any]]) -> Dokument:
     return Dokument(
         betreff=" | ".join(eindeutig(s["betreff"] for s in spuren)),
         absender_name=" ".join(eindeutig(s["absender"] for s in spuren)),
-        textauszug=" ".join(eindeutig(p for s in spuren for p in s["personen"])))
+        textauszug=" ".join(eindeutig(p for s in spuren for p in s["personen"])),
+        pfade=tuple(eindeutig(s.get("pfad", "") for s in spuren)))
 
 
 def _suffix(i: int) -> str:

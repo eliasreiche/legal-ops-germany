@@ -8,9 +8,11 @@ die Kombination beider zu `finde_kandidaten()` inkl. `kein_treffer`-Lücke
 """
 from __future__ import annotations
 
+import pytest
+
 
 from zuordnung import Dokument, Kandidat, Mandat, finde_kandidaten  # noqa: E402
-from zuordnung.az import az_gefunden_in_text, normalisiere_az  # noqa: E402
+from zuordnung.az import az_gefunden_in_pfad, az_gefunden_in_text, normalisiere_az  # noqa: E402
 from zuordnung.parteisuche import suche_name_in_text  # noqa: E402
 
 
@@ -47,6 +49,68 @@ def test_az_gefunden_in_text_nur_an_token_grenze():
     assert not az_gefunden_in_text("2026-001", "Unser Zeichen 2026-001/26")
     # Satzzeichen und Klammern bleiben Grenzen.
     assert az_gefunden_in_text("2026-001", "Unser Zeichen (2026-001).")
+
+
+@pytest.mark.parametrize("text, treffer", [
+    # Hinten: Verbindungszeichen + Ziffer setzt fort (Unterakte) → kein Treffer.
+    ("2026-0012", False), ("2026-001/26", False), ("2026-001-2", False),
+    ("2026-001\u20132", False), ("2026-001\u20112", False), ("2026-001.2", False),
+    ("X2026-001", False), ("Seite 32026-001", False),
+    # Vorn symmetrisch: Ziffer + Verbindungszeichen davor setzt fort.
+    ("1-2026-001", False), ("3/2026-001", False),
+    ("Mandate/2026/2026-001/Klage.docx", False), ("/drive/root:/Akten/2026/2026-001", False),
+    ("Akten\\2026\\2026-001\\Klage.docx", False),
+    ("Az. 2026-001/2026-002 Verbindungsbeschluss", False),
+    ("2026-001-2026-002 Vergleich.pdf", False), ("2026-001v2.docx", False),
+    # Ausnahme vorn: Datum vor dem Verbindungszeichen.
+    ("2026-07-06-2026-001-Klage.docx", True), ("20260706-2026-001.docx", True),
+    ("(2026-001).", True), ("2026-001.docx", True), ("Entwurf_2026-001_v2", True),
+    ("Klage-2026-001.pdf", True), ("2026-001-Klageschrift.docx", True),
+    ("Klageentwurf-2026-001.docx", True),
+    ("2026-001-A", True), ("2026-001/A", True), ("A-2026-001", True),
+    # Datum direkt hinter dem Az = Grenze; Unterakte im Fließtext = kein Treffer.
+    ("Mandate/2026-001/2026-07-06_Klage.docx", True),
+    ("2026-001-2026-07-06 Schreiben Gegner.pdf", True), ("2026-001.2026-07-06.pdf", True),
+    ("AW: 2026-001/1 Rückfrage", False),
+    ("Mandat 2026\u2013001", True),
+    # Deutsches Datum TT.MM.JJJJ: vorn wie hinten eine Grenze, geprüft vor
+    # der Fortsetzungsregel; ungültige Daten setzen fort.
+    ("06.07.2026-2026-001 Klage.docx", True), ("06.07.2026_2026-001.docx", True),
+    ("2026-001.06.07.2026", True), ("2026-001-06.07.2026 Schreiben.pdf", True),
+    ("32.07.2026-2026-001", False), ("06.13.2026-2026-001", False),
+    ("2026-001.32.07.2026", False),
+])
+def test_az_token_grenze_ziffer_setzt_fort_buchstabe_grenzt(text, treffer):
+    assert az_gefunden_in_text("2026-001", text) is treffer
+
+
+@pytest.mark.parametrize("az, pfad, treffer", [
+    ("2026-001", "/drive/root:/Mandate/2026-001/01 Schriftsätze", True),
+    ("2026-001", "Akten\\2026-001\\01 Schriftsätze", True),
+    ("123/26", "Akten/123/26/Klage.docx", True),
+    ("12/2026", "/drive/root:/Mandate/12/2026/03 Schriftsätze", True),
+    ("2026-001", "Akten/2026-001-2/01 Schriftsätze", False),
+    ("2026-002", "/drive/root:/Mandate/2026-001-2026-002", False),
+    ("12/26", "/drive/root:/Scans/2025/12/26", False),
+])
+def test_az_gefunden_in_pfad_segmentweise(az, pfad, treffer):
+    assert az_gefunden_in_pfad(az, pfad) is treffer
+
+
+def test_finde_kandidaten_z0_ueber_pfad():
+    dok = Dokument(betreff="Klageerwiderung_Entwurf.docx",
+                   pfade=("/drive/root:/Mandate/2026-001/01 Schriftsätze",))
+    k = finde_kandidaten(dok, [Mandat(az="2026-001", mandant="Muster AG")])
+    assert [(x.az, x.stufe, x.kategorie) for x in k] == [("2026-001", "Z0", "treffer")]
+
+
+def test_verkettete_aktenzeichen_ergeben_keinen_eindeutigen_z0():
+    mandate = [Mandat(az="2026-001", mandant="Muster AG"),
+               Mandat(az="2026-002", mandant="Beispiel GmbH")]
+    for betreff in ("Az. 2026-001/2026-002 Verbindungsbeschluss",
+                    "2026-001-2026-002 Vergleich.pdf"):
+        k = finde_kandidaten(Dokument(betreff=betreff), mandate)
+        assert not [x for x in k if x.stufe == "Z0"], betreff
 
 
 def test_az_gefunden_in_text_leeres_az_nie_treffer():

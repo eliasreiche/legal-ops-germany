@@ -7,7 +7,8 @@
 
 ## Stufen-Übersicht
 
-    Z0  eigenes Aktenzeichen wörtlich (nach Az-Normalisierung, siehe `az.py`)
+    Z0  eigenes Aktenzeichen wörtlich (nach Az-Normalisierung, siehe `az.py`);
+        in `Dokument.pfade` segmentweise (`az_gefunden_in_pfad`)
         in Betreff **oder** Textauszug                          -> treffer
     Z1-Z4  Parteiname (`mandant`/`gegenseite`) gegen Betreff,
         Textauszug oder Absendername (siehe `parteisuche.py`)    -> treffer (Z1/Z2)
@@ -72,7 +73,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass
 
-from .az import az_gefunden_in_text
+from .az import az_gefunden_in_pfad, az_gefunden_in_text
 from .parteisuche import (
     STUFE_MOEGLICH,
     STUFE_TREFFER,
@@ -108,6 +109,9 @@ class Dokument:
     absender_adresse: str = ""
     betreff: str = ""
     textauszug: str = ""
+    # Ablagepfade (Ordner/SharePoint/Windows) — nur für Z0, segmentweise
+    # (`az_gefunden_in_pfad`); für Z1–Z4 bleibt der Text unverändert.
+    pfade: tuple[str, ...] = ()
 
 
 @dataclass
@@ -159,6 +163,13 @@ def vergleiche_dokument_mandat(dokument: Dokument, mandat: Mandat,
                 az=mandat.az, stufe="Z0", kategorie=STUFE_TREFFER, score=1.0,
                 begruendung=f"Aktenzeichen '{mandat.az}' wörtlich (nach Whitespace-"
                             f"Normalisierung) im Feld '{feldname}' gefunden",
+                datei=mandat.datei)
+    for pfad in dokument.pfade:
+        if az_gefunden_in_pfad(mandat.az, pfad):
+            return Kandidat(
+                az=mandat.az, stufe="Z0", kategorie=STUFE_TREFFER, score=1.0,
+                begruendung=f"Aktenzeichen '{mandat.az}' als Ordner im Feld 'pfad' "
+                            f"gefunden ('{pfad}')",
                 datei=mandat.datei)
 
     # Z1-Z4 — Parteiname (mandant, dann gegenseite).

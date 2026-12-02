@@ -23,7 +23,7 @@ from zeit.intervalle import (  # noqa: E402  (Pfad aus plugins/conftest.py)
 )
 from zeit.rechner import ZeitEingabeFehler  # noqa: E402
 from zuordnung import unbekannte_az_angaben  # noqa: E402
-from zuordnung.az import az_gefunden_in_text  # noqa: E402
+from zuordnung.az import az_gefunden_in_pfad, az_gefunden_in_text, normalisiere_az  # noqa: E402
 
 BERLIN = zone("Europe/Berlin")
 UTC = dt.timezone.utc
@@ -176,3 +176,117 @@ def test_az_treffer_nur_an_token_grenze():
     assert az_gefunden_in_text("2026-001", "Az. 2026-001.docx")
     assert not az_gefunden_in_text("2026-001", "Az. 2026-001.2")
     assert unbekannte_az_angaben("Az. 2026-0012 Rückfrage", ["2026-001"]) == ["2026-0012"]
+
+
+AZ_GRENZE_FAELLE = [
+    # Hinten: Verbindungszeichen + Ziffer = Fortsetzung (Unterakte) → kein Treffer.
+    ("2026-0012", False), ("2026-001/26", False), ("2026-001-2", False),
+    ("2026-001\u20132", False), ("2026-001\u20112", False), ("2026-001.2", False),
+    # Vorn: Buchstabe/Ziffer direkt davor → kein Treffer.
+    ("X2026-001", False), ("Seite 32026-001", False),
+    # Unterakten im Fließtext bleiben bewusst kein Treffer (dokumentierte Lücke).
+    ("AW: 2026-001/1 Rückfrage", False), ("2026-001-2026-13-06", False),
+    # Vorn symmetrisch: Ziffer + Verbindungszeichen davor setzt fort → kein
+    # Treffer (verkettete Aktenzeichen, Zahlen-Ordner im Fließtext; Pfade
+    # prüft `az_gefunden_in_pfad` segmentweise).
+    ("1-2026-001", False), ("3/2026-001", False),
+    ("Mandate/2026/2026-001/Klage.docx", False), ("/drive/root:/Akten/2026/2026-001", False),
+    ("Akten\\2026\\2026-001\\Klage.docx", False),
+    ("Az. 2026-001/2026-002 Verbindungsbeschluss", False),
+    ("2026-001-2026-002 Vergleich.pdf", False), ("2026-07-06-2026-001-2026-002", False),
+    # Buchstabe direkt hinter dem Az → kein Treffer.
+    ("2026-001v2.docx", False),
+    # Ausnahme vorn: Das Verbindungszeichen schließt ein Datum ab → Treffer.
+    ("2026-07-06-2026-001-Klage.docx", True), ("20260706-2026-001.docx", True),
+    ("2026-07-06_2026-001.docx", True),
+    # Buchstabe, Unterstrich, Satzzeichen, Klammer = Grenze → Treffer.
+    ("(2026-001).", True), ("2026-001.docx", True), ("Entwurf_2026-001_v2", True),
+    ("Klage-2026-001.pdf", True), ("2026-001-Klageschrift.docx", True),
+    ("Klageentwurf-2026-001.docx", True), ("Akte/2026-001/Schriftsatz", True),
+    # Buchstaben-Zusätze treffen das Stamm-Az (beide angelegt → mehrdeutig).
+    ("2026-001-A", True), ("2026-001/A", True), ("A-2026-001", True),
+    # Datum direkt hinter dem Az ist eine Grenze.
+    ("Mandate/2026-001/2026-07-06_Klage.docx", True),
+    ("2026-001-2026-07-06 Schreiben Gegner.pdf", True), ("2026-001.2026-07-06.pdf", True),
+    ("2026-001-20260706-Klage.docx", True), ("2026-001 - 2026-07-06.pdf", True),
+    # Deutsches Datum TT.MM.JJJJ: vorn wie hinten eine Grenze, geprüft vor
+    # der Fortsetzungsregel; ungültige Daten setzen fort.
+    ("06.07.2026-2026-001 Klage.docx", True), ("06.07.2026_2026-001.docx", True),
+    ("2026-001.06.07.2026", True), ("2026-001-06.07.2026 Schreiben.pdf", True),
+    ("32.07.2026-2026-001", False), ("06.13.2026-2026-001", False),
+    ("2026-001.32.07.2026", False),
+    # Gedankenstrich/geschützter Bindestrich werden zu `-` normalisiert.
+    ("Mandat 2026\u2013001", True), ("Mandat 2026\u2011001", True),
+]
+
+
+@pytest.mark.parametrize("text, treffer", AZ_GRENZE_FAELLE)
+def test_az_token_grenze_parametrisiert(text, treffer):
+    assert az_gefunden_in_text("2026-001", text) is treffer
+
+
+def test_unbekannte_az_angaben_mit_buchstaben_nach_bindestrich():
+    assert unbekannte_az_angaben("Az. 2026-001-Klage.docx", ["2026-001"]) == []
+    assert unbekannte_az_angaben("Az. 2026-001-2 Klage", ["2026-001"]) == ["2026-001-2"]
+    # Verkettete Angaben enthalten nach der Fließtext-Regel kein bekanntes Az
+    # → gemeldet, nicht verschluckt.
+    assert unbekannte_az_angaben("Az. 2026/2026-001", ["2026-001"]) == ["2026/2026-001"]
+    assert unbekannte_az_angaben("Az. 2026-001/2026-002 Verbindungsbeschluss",
+                                 ["2026-001", "2026-002"]) == ["2026-001/2026-002"]
+    assert unbekannte_az_angaben("Az. 2026/2026-0012", ["2026-001"]) == ["2026/2026-0012"]
+
+
+def test_az_mit_schraegstrich_und_datum_dahinter():
+    assert az_gefunden_in_text("123/26", "123/26/2026-07-06 Schreiben.pdf")
+    assert not az_gefunden_in_text("123/26", "123/26/2")
+
+
+def test_normalisiere_az_strichvarianten():
+    assert normalisiere_az("2026\u2013001") == normalisiere_az("2026\u2011001") == "2026-001"
+    assert az_gefunden_in_text("2026\u2013001", "Rückfrage 2026-001")
+
+
+@pytest.mark.parametrize("az, pfad, treffer", [
+    # SharePoint und Windows gleich; Unterordner mit Ziffer davor/dahinter.
+    ("2026-001", "/drive/root:/Mandate/2026-001/01 Schriftsätze", True),
+    ("2026-001", "Akten\\2026-001\\01 Schriftsätze", True),
+    ("2026-001", "/drive/root:/Mandate/2026-001/Schriftsätze", True),
+    ("2026-001", "/drive/root:/Mandate/2026-001/2026", True),
+    ("2026-001", "/drive/root:/Akten/2026/2026-001", True),
+    ("2026-001", "/drive/root:/Mandate/2026/2026-001/01 Schriftsätze", True),
+    # Verkettete Aktenzeichen als Ordnername → kein Treffer für beide.
+    ("2026-001", "/drive/root:/Mandate/2026-001-2026-002", False),
+    ("2026-002", "/drive/root:/Mandate/2026-001-2026-002", False),
+    # Mehr-Segment-Fenster neben rein numerischem Segment (Datumsordner) zählt nicht.
+    ("12/26", "/drive/root:/Scans/2025/12/26", False),
+    ("12/26", "C:\\Posteingang\\2025\\12\\26\\scan.pdf", False),
+    ("12/26", "/drive/root:/Akten/12/26/Klage.docx", True),
+    # Windows-Ordner können kein `/` enthalten; `123_26` ist bewusst nicht „123/26".
+    ("123/26", "Akten\\123_26\\Klage.docx", False),
+    ("2026-001", "Mandate/2026-001/2026-07-06_Klage.docx", True),
+    # Az mit eigenem `/`: Segmentfenster.
+    ("123/26", "Akten/123/26/Klage.docx", True),
+    ("123/26", "Akten\\123\\26\\01 Klage.docx", True),
+    ("12/2026", "/drive/root:/Mandate/12/2026/03 Schriftsätze", True),
+    # Unterakte als Ordner, anderes Az, leere Eingaben → kein Treffer.
+    ("2026-001", "Akten/2026-001-2/01 Schriftsätze", False),
+    ("2026-001", "Akten/2026-0012/x.docx", False),
+    ("123/26", "Akten/123/261/x.docx", False),
+    ("12/2026", "Akten/1/12/2026x", False),
+    ("2026-001", "", False), ("", "Akten/2026-001", False),
+])
+def test_az_gefunden_in_pfad(az, pfad, treffer):
+    assert az_gefunden_in_pfad(az, pfad) is treffer
+
+
+@pytest.mark.parametrize("az, text, treffer", [
+    ("2026-002", "Az. 2026-001/2026-002 Verbindungsbeschluss", False),
+    ("2026-002", "2026-001-2026-002 Vergleich.pdf", False),
+    ("12/2026", "Datum 06/12/2026", False),
+    ("12/2026", "Termin am 06.07.2026-12/2026", True),
+    ("2026-002", "2026-001-2026-002", False),
+    ("123/26", "123/26K01", False),
+    ("123/26", "Unser Az. 123/26.", True),
+])
+def test_az_token_grenze_weitere_aktenzeichen(az, text, treffer):
+    assert az_gefunden_in_text(az, text) is treffer

@@ -131,12 +131,41 @@ Arbeitsanweisung vor (kein Ersatz für die anwaltliche Durchsicht).
 
 Delegiert vollständig an
 [`core/calc/zuordnung/`](../../../core/calc/zuordnung/) — dieselbe
-Bibliothek wie [`email-akten-zuordnung`](../../email-akten-zuordnung/SKILL.md)
-(Stufen Z0–Z4 sowie Z2N — Nachname + Korroboration, siehe dortiges
-`schema/README.md` für die vollständige Herleitung). `absender` und `betreff` aus dem Eingang sowie der
-**gesamte** extrahierte Scan-Text bilden das `Dokument` für den
-Zuordnungs-Abgleich (Az-Suche über Z0 findet damit jedes im Text erwähnte
-Aktenzeichen, nicht nur die separat extrahierten Felder).
+Bibliothek wie
+[`email-akten-zuordnung`](../../email-akten-zuordnung/SKILL.md) (Stufen
+Z0–Z4 sowie Z2N — Nachname + Korroboration, siehe dortiges
+`schema/README.md` für die vollständige Herleitung). `absender` und
+`betreff` aus dem Eingang sowie der **gesamte** extrahierte Scan-Text bilden
+das `Dokument` für den Zuordnungs-Abgleich (Az-Suche über Z0 findet damit
+jedes im Text erwähnte Aktenzeichen, nicht nur die separat extrahierten
+Felder). Z0 zählt nur an einer Token-Grenze (im Betreff und Scan-Text; der
+Absender geht nur in Z1–Z4 ein). Das Aktenzeichen zählt nur an einer
+**Token-Grenze**, vorn und hinten gleich: Direkt davor oder dahinter darf
+kein Buchstabe und keine Ziffer stehen (der Unterstrich ist ein Trenner),
+und ein Verbindungszeichen (`-`, `/`, `.`, `\`; `–` und `‑` gelten als `-`)
+mit einer Ziffer auf der anderen Seite setzt das Aktenzeichen fort.
+**Einzige Ausnahme ist ein Datum** `JJJJ-MM-TT`, `JJJJMMTT` oder
+`TT.MM.JJJJ` (gültige Monats-/Tagesbereiche) auf der anderen Seite des
+Verbindungszeichens — vorn wie hinten; die Datumsprüfung geht der
+Fortsetzungsregel vor („2026-001.06.07.2026" ist keine Unterakte
+„2026-001.06"). Treffer für „2026-001": „Az. 2026-001, Frist",
+„(2026-001).", „Klage-2026-001.pdf", „2026-001-Klageschrift.docx",
+„2026-001.docx", „Entwurf_2026-001_v2", „2026-07-06-2026-001-Klage.docx",
+„20260706-2026-001.docx", „2026-001-2026-07-06 Schreiben.pdf",
+„06.07.2026-2026-001 Klage.docx", „06.07.2026_2026-001.docx",
+„2026-001-06.07.2026 Schreiben.pdf". **Kein Treffer** (fällt auf schwächere
+Stufen bzw. offen zurück): „2026-0012", „X2026-001", „2026-001v2.docx"
+(Buchstabe direkt dahinter; ebenso „123/26K01" für „123/26"), ungültige
+Daten („32.07.2026-2026-001", „06.13.2026-2026-001"), Unterakten wie
+„2026-001-2", „2026-001/26", „2026-001.2", „AW: 2026-001/1 Rückfrage",
+verkettete Aktenzeichen wie „2026-001/2026-002" oder „2026-001-2026-002"
+(für **beide** Akten kein Treffer — nie falsch eindeutig) sowie Zahlenfolgen
+wie „1-2026-001", „06/12/2026" (für „12/2026") und Zahlen-Ordner im
+Fließtext („Mandate/2026/2026-001"). Buchstaben-Zusätze („2026-001-A",
+„2026-001/A", „A-2026-001") treffen das Stamm-Aktenzeichen; sind Stamm und
+Unterakte beide als Mandat angelegt, ergibt das zwei Treffer = mehrdeutig.
+Ablagepfade übergibt dieser Skill nicht. Herleitung in
+`email-akten-zuordnung/schema/README.md` und `core/calc/zuordnung/az.py`.
 
 - **`eindeutig: true`** — genau **ein** Kandidat der Kategorie `treffer` ⇒
   `az_fuer_routing` gesetzt.

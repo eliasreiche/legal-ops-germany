@@ -446,3 +446,48 @@ def test_ortszeit_in_luecke_oder_doppelt_gibt_hinweis_mit_spur(tmp_path):
     # 01:00+02:00 (23:00 UTC) bis 02:30 erstes Vorkommen (00:30 UTC) = 90 Minuten.
     assert dauer["kalender-0"] == 30
     assert dauer["kalender-1"] == 90
+
+
+def test_dateiname_mit_bindestrich_vor_az_ist_z0_treffer(tmp_path):
+    r = _report(tmp_path, config=PAUSCHALEN, dokumente=[
+        {"zeitstempel": "2026-07-06T11:00:00", "dateiname": "Klageentwurf-2026-001.docx"}])
+    z = r["stufen"]["zuordnung"][0]
+    assert (z["route"], z["az"], z["zuordnung"]["stufe"]) == ("abrechenbar", "2026-001", "Z0")
+
+
+def test_dokument_im_sharepoint_ordner_der_akte_ist_z0_treffer(tmp_path):
+    r = _report(tmp_path, config=PAUSCHALEN, dokumente=[
+        {"zeitstempel": "2026-07-06T11:00:00", "dateiname": "Klageerwiderung_Entwurf.docx",
+         "pfad": "/drive/root:/Mandate/2026/2026-001"}])
+    z = r["stufen"]["zuordnung"][0]
+    assert (z["route"], z["az"], z["zuordnung"]["stufe"]) == ("abrechenbar", "2026-001", "Z0")
+    assert [v["einheit"] for v in r["vorschlaege"]] == [z["einheit"]]
+
+
+def test_dokument_im_unterordner_der_akte_sharepoint_und_windows(tmp_path):
+    r = _report(tmp_path, config=PAUSCHALEN, dokumente=[
+        {"zeitstempel": "2026-07-06T11:00:00", "dateiname": "Klageerwiderung_Entwurf.docx",
+         "pfad": "/drive/root:/Mandate/2026-001/01 Schriftsätze"},
+        {"zeitstempel": "2026-07-06T14:00:00", "dateiname": "Klage.docx",
+         "pfad": "Akten\\2026-001\\01 Schriftsätze"}])
+    for z in r["stufen"]["zuordnung"]:
+        assert (z["route"], z["az"], z["zuordnung"]["stufe"]) == ("abrechenbar", "2026-001", "Z0")
+
+
+def test_verkettete_aktenzeichen_in_dateiname_oder_ordner_bleiben_offen(tmp_path):
+    r = _report(tmp_path, config=PAUSCHALEN, dokumente=[
+        {"zeitstempel": "2026-07-06T11:00:00", "dateiname": "2026-001-2026-002 Vergleich.docx"},
+        {"zeitstempel": "2026-07-06T12:00:00", "dateiname": "Vergleich.docx",
+         "pfad": "/drive/root:/Mandate/2026-001-2026-002"}])
+    for z in r["stufen"]["zuordnung"]:
+        assert z["route"] != "abrechenbar" and z["zuordnung_status"] != "eindeutig", z
+        assert not [k for k in z["kandidaten"] if k["stufe"] == "Z0"]
+    assert sorted(o["einheit"] for o in r["offen"]) == sorted(
+        z["einheit"] for z in r["stufen"]["zuordnung"])
+
+
+def test_deutsches_datum_vor_dem_az_ist_z0_treffer(tmp_path):
+    r = _report(tmp_path, config=PAUSCHALEN, dokumente=[
+        {"zeitstempel": "2026-07-06T11:00:00", "dateiname": "06.07.2026-2026-001 Klage.docx"}])
+    z = r["stufen"]["zuordnung"][0]
+    assert (z["route"], z["az"], z["zuordnung"]["stufe"]) == ("abrechenbar", "2026-001", "Z0")
